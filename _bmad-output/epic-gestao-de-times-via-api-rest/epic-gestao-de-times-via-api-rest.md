@@ -18,7 +18,7 @@ risk: high
 
 ## Description
 
-O épico entrega a base inicial de gestão de pessoas, equipes e permissões para a aplicação interna React por meio de uma API REST. A capacidade inclui exclusão lógica, vínculos de equipe, escopo de gerentes e decisões de acesso por papel.
+O épico entrega a base inicial de gestão de pessoas, equipes e permissões para a aplicação interna React por meio de uma API REST. A capacidade inclui exclusão lógica e restauração, vínculos de equipe, escopo de gerentes, autenticação gerenciada pela aplicação e decisões de acesso por papel.
 
 ## Outcome
 
@@ -97,19 +97,36 @@ Um administrador ou gerente autenticado consegue provisionar pessoas e organizar
 - **REQ-40 — Restrict profile reads:** IF a non-admin requests an employee or manager record outside the manager employee lookup, THEN the API shall reject the request.
 - **REQ-41 — Admin renames team:** WHEN an admin renames an active team, the API shall update the team name.
 - **REQ-42 — Manager renames team:** WHEN a manager renames an active team that the manager manages, the API shall update the team name.
+- **REQ-43 — Restore employee:** WHEN an admin restores a logically deleted employee, the API shall mark that employee as active.
+- **REQ-44 — Restore manager:** WHEN an admin restores a logically deleted manager, the API shall mark that manager as active.
+- **REQ-45 — Restore team:** WHEN an admin restores an inactive team, the API shall mark that team as active and preserve its existing associations.
+- **REQ-46 — Restore employee memberships:** WHEN an admin restores an employee, the API shall restore that employee's prior team memberships only for active teams.
+- **REQ-47 — Restore manager assignments:** WHEN an admin restores a manager, the API shall restore that manager's prior team assignments only for active teams.
+- **REQ-48 — Admin reads inactive team:** WHEN an admin requests an inactive team, the API shall return the full team record, including its associations.
+- **REQ-49 — Idempotent admin associations:** WHEN an admin requests an employee-team or manager-team association that already exists, the API shall return success and preserve one association.
+- **REQ-50 — Idempotent manager associations:** WHEN a manager requests an employee-team or manager-team association that already exists, the API shall return success and preserve one association.
+- **REQ-51 — Required person fields:** WHEN the API creates or updates an employee or manager, the API shall require a name, email address, and phone number.
+- **REQ-52 — Required team name:** WHEN the API creates or renames a team, the API shall require a team name.
+- **REQ-53 — Invalidate deleted manager tokens:** IF an admin logically deletes a manager, THEN the API shall reject that manager's already-issued token on the next protected request.
+- **REQ-54 — Consistent API errors:** WHEN the API rejects a request, the API shall return an HTTP status and a JSON error body with a consistent structure.
+- **REQ-55 — No mutation retries:** The React application shall not automatically retry mutations.
+- **REQ-56 — Application credential sign-in:** WHEN a user submits valid application-managed credentials, MSForm shall issue a token with that user's database ID and roles.
+- **REQ-57 — Reject invalid credentials:** IF a user submits invalid credentials, THEN MSForm shall reject token issuance.
+- **REQ-58 — Retry transient reads:** The React application shall retry read requests only for API errors classified as transient.
 
 ## Story Coverage Matrix
 
 | Story | Chunky Vertical Slice | Requirements Covered | Binding Invariants | OKRs Moved |
 | --- | --- | --- | --- | --- |
-| **ST-1** | Admin manages employee and manager records end to end. | REQ-01–REQ-11, REQ-34, REQ-36, REQ-39 | INV-1, INV-10, INV-15–INV-17 | OKR-1 |
-| **ST-2** | Admin provisions teams and memberships end to end. | REQ-12–REQ-13, REQ-15–REQ-16, REQ-27–REQ-33, REQ-41 | INV-2–INV-4, INV-6, INV-8, INV-12–INV-14, INV-18–INV-19 | OKR-1 |
-| **ST-3** | Manager manages assigned teams end to end. | REQ-14, REQ-17–REQ-30, REQ-35, REQ-37–REQ-38, REQ-40, REQ-42 | INV-5, INV-7, INV-9, INV-11, INV-20 | OKR-1 |
+| **ST-1** | Admin creates, reads, updates, logically deletes, and restores employee and manager records end to end. | REQ-01–REQ-11, REQ-34, REQ-36, REQ-39, REQ-43–REQ-44, REQ-46–REQ-47, REQ-51, REQ-53, REQ-56–REQ-57 | INV-1, INV-10, INV-15–INV-17 | OKR-1 |
+| **ST-2** | Admin provisions, reads, restores, and logically deletes teams and manages memberships end to end. | REQ-12–REQ-13, REQ-15–REQ-16, REQ-27–REQ-33, REQ-41, REQ-45, REQ-48–REQ-49, REQ-52 | INV-2–INV-4, INV-6, INV-8, INV-12–INV-14, INV-18–INV-19 | OKR-1 |
+| **ST-3** | Manager manages assigned teams, associations, and API error behavior end to end. | REQ-14, REQ-17–REQ-30, REQ-35, REQ-37–REQ-38, REQ-40, REQ-42, REQ-50, REQ-54–REQ-55, REQ-58 | INV-5, INV-7, INV-9, INV-11, INV-20 | OKR-1 |
 
 ## Done when
 
 - 100% dos cenários acordados de CRUD de funcionários e equipes e permissões passam no relatório de aceitação da API (REQ-35, OKR-1).
 - A criação, leitura, atualização e exclusão lógica de funcionários e gerentes preservam os registros e os vínculos definidos pelas invariantes.
+- A restauração reativa os registros e os vínculos anteriores somente quando as equipes relacionadas estão ativas; o administrador consegue consultar todos os dados de equipes inativas.
 - Administradores e gerentes conseguem operar somente nos escopos autorizados, com equipes inativas e funcionários deletados inacessíveis conforme INV-5 a INV-19.
 
 ## Boundaries
@@ -117,17 +134,8 @@ Um administrador ou gerente autenticado consegue provisionar pessoas e organizar
 - Non-goal: form functionality for future React manager-created forms.
 - Non-goal: Microsoft 365 user registration and external login flow.
 - Touch point: internal React application — consumes the API for admin and manager employee/team operations; owner: React application team.
-- Touch point: authentication token issuer — supplies database ID and roles; owner: authentication team.
+- Touch point: MSForm authentication — validates application-managed credentials and issues tokens with database ID and roles; owner: to be assigned.
 
 ## References
 
 - prd — _bmad-output/epic-gestao-de-times-via-api-rest/prd-epic-gestao-de-times-via-api-rest/prd-epic-gestao-de-times-via-api-rest.md, sections Requirements, Rules, edge cases and failure modes, and Chunky story slice map
-
-## Notes
-
-- Open question: OQ-1 — Which service issues the authentication token, and how does the first SQL-provisioned admin sign in?
-- Open question: OQ-2 — Does logical manager deletion revoke the manager role in existing authentication tokens?
-- Open question: OQ-3 — Can an admin restore a logically deleted employee, manager, or team?
-- Open question: OQ-4 — Can admins view or restore an inactive team?
-- Open question: OQ-5 — Which employee, manager, and team fields are required, and how does the API respond to duplicate membership or manager assignments?
-- Open question: OQ-6 — What error response and retry behavior does the React application require?

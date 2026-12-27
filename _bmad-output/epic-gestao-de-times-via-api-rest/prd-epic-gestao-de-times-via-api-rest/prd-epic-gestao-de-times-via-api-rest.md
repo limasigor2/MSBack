@@ -5,7 +5,11 @@ version: 1.2.0
 status: final
 created: "2026-12-27"
 updated: "2026-12-27"
-sources: []
+sources:
+  - "../epic-gestao-de-times-via-api-rest.md"
+  - "../tickets/story-administrador-gerencia-pessoas.md"
+  - "../tickets/story-administrador-provisiona-equipes.md"
+  - "../tickets/story-gerente-organiza-equipes-atribuidas.md"
 ---
 
 # Gestão de times via API REST
@@ -23,13 +27,14 @@ sources: []
 - [Seams](#seams)
 - [Product specifics](#product-specifics)
   - [Initial administrator provisioning](#initial-administrator-provisioning)
+- [Changes to the parent](#changes-to-the-parent)
 - [Chunky story slice map](#chunky-story-slice-map)
 - [Open questions](#open-questions)
 
 ## Context
 This epic delivers the initial team-management API for the company's internal React application. It provides the team ownership and membership foundation for future manager-created forms; form functionality and Microsoft 365 user registration are out of scope. The core actors and records are admin, manager, employee, team, and role-bearing authentication token.
 
-The first admin is provisioned through SQL. Authenticated requests identify the user by database ID and roles in the authentication token; the token issuer and login flow remain open.
+The first admin is provisioned through SQL. MSForm validates application-managed credentials and issues authentication tokens that identify the user by database ID and roles. A controlled operational process supplies the initial admin credential. Logical manager deletion invalidates access for already-issued tokens on the next protected request.
 
 Success is a binary pre-release gate: 100% of agreed employee CRUD and team/permission acceptance scenarios pass (OKR-1), measured by the API acceptance test report. No production usage or performance target is required.
 
@@ -58,12 +63,13 @@ Success is a binary pre-release gate: 100% of agreed employee CRUD and team/perm
 ## Journeys and flows
 ### Admin provisions people and teams
 
-1. The admin opens the internal application. The first admin has been provisioned through SQL (REQ-34, REQ-39).
+1. The admin opens the internal application. The first admin has been provisioned through SQL and receives an initial credential through a controlled operational process. MSForm validates the credential and issues a token (REQ-34, REQ-39, REQ-56, REQ-57).
 2. The admin creates, reads, and updates employee and manager records (REQ-01, REQ-02, REQ-03, REQ-07, REQ-08, REQ-09).
-3. The admin logically deletes an employee or manager. The API preserves the record; employee deletion ends all team memberships and access, while manager deletion ends that manager's team assignments (REQ-04, REQ-05, REQ-06, REQ-10, REQ-11). If a team has no active manager afterward, the admin manages the active team while employees retain their membership and access (REQ-31, REQ-32, REQ-33).
-4. The admin creates a team and assigns at least one manager without becoming a manager automatically (REQ-12, REQ-13).
-5. The admin adds or removes employees from any active team (REQ-15, REQ-16).
-6. The admin renames any active team or logically deletes it. A deleted team remains visible to its managers with inactive status and basic information only; associated managers cannot change it, and employees lose access (REQ-27, REQ-28, REQ-29, REQ-30, REQ-41).
+3. The admin logically deletes an employee or manager. The API preserves the record; employee deletion ends all team memberships and access, while manager deletion ends that manager's team assignments and invalidates access from already-issued tokens (REQ-04, REQ-05, REQ-06, REQ-10, REQ-11, REQ-53). If a team has no active manager afterward, the admin manages the active team while employees retain their membership and access (REQ-31, REQ-32, REQ-33).
+4. The admin restores a deleted employee or manager. The API restores prior links only when the related team is active; the admin can also restore a team after reviewing its full inactive record (REQ-43–REQ-48).
+5. The admin creates a team and assigns at least one manager without becoming a manager automatically (REQ-12, REQ-13).
+6. The admin adds or removes employees from any active team (REQ-15, REQ-16).
+7. The admin renames any active team or logically deletes it. A deleted team remains visible to its managers with inactive status and basic information only; the admin can read its full record and restore it; associated managers cannot change it, and employees lose access (REQ-27, REQ-28, REQ-29, REQ-30, REQ-41, REQ-45, REQ-48).
 
 ### Manager organizes an assigned team
 
@@ -118,6 +124,22 @@ Success is a binary pre-release gate: 100% of agreed employee CRUD and team/perm
 - **REQ-40 — Restrict profile reads:** IF a non-admin requests an employee or manager record outside the manager employee lookup, THEN the API shall reject the request.
 - **REQ-41 — Admin renames team:** WHEN an admin renames an active team, the API shall update the team name.
 - **REQ-42 — Manager renames team:** WHEN a manager renames an active team that manager manages, the API shall update the team name.
+- **REQ-43 — Restore employee:** WHEN an admin restores a logically deleted employee, the API shall mark that employee as active.
+- **REQ-44 — Restore manager:** WHEN an admin restores a logically deleted manager, the API shall mark that manager as active.
+- **REQ-45 — Restore team:** WHEN an admin restores an inactive team, the API shall mark that team as active and preserve its existing associations.
+- **REQ-46 — Restore employee memberships:** WHEN an admin restores an employee, the API shall restore that employee's prior team memberships only for active teams.
+- **REQ-47 — Restore manager assignments:** WHEN an admin restores a manager, the API shall restore that manager's prior team assignments only for active teams.
+- **REQ-48 — Admin reads inactive team:** WHEN an admin requests an inactive team, the API shall return the full team record, including its associations.
+- **REQ-49 — Idempotent admin associations:** WHEN an admin requests an employee-team or manager-team association that already exists, the API shall return success and preserve one association.
+- **REQ-50 — Idempotent manager associations:** WHEN a manager requests an employee-team or manager-team association that already exists, the API shall return success and preserve one association.
+- **REQ-51 — Required person fields:** WHEN the API creates or updates an employee or manager, the API shall require a name, email address, and phone number.
+- **REQ-52 — Required team name:** WHEN the API creates or renames a team, the API shall require a team name.
+- **REQ-53 — Invalidate deleted manager tokens:** IF an admin logically deletes a manager, THEN the API shall reject that manager's already-issued token on the next protected request.
+- **REQ-54 — Consistent API errors:** WHEN the API rejects a request, the API shall return an HTTP status and a JSON error body with a consistent structure.
+- **REQ-55 — No mutation retries:** The React application shall not automatically retry mutations.
+- **REQ-56 — Application credential sign-in:** WHEN a user submits valid application-managed credentials, MSForm shall issue a token with that user's database ID and roles.
+- **REQ-57 — Reject invalid credentials:** IF a user submits invalid credentials, THEN MSForm shall reject token issuance.
+- **REQ-58 — Retry transient reads:** The React application shall retry read requests only for API errors classified as transient.
 
 ## Rules, edge cases and failure modes
 | Case | Expected product behavior |
@@ -131,7 +153,14 @@ Success is a binary pre-release gate: 100% of agreed employee CRUD and team/perm
 | A non-admin requests a full employee or manager record | The API rejects the request, except for the manager employee lookup fields (REQ-40). |
 | A manager changes associations on a team not associated with that manager | The API rejects the request (REQ-37). |
 | A client attempts to add a logically deleted employee to a team | The API rejects the request (REQ-38). |
-| An admin or associated manager logically deletes a team | The API preserves the team as inactive. Associated managers can read only its identifier, name, and status and cannot change it; employees cannot access it. Admin access to inactive teams remains open (REQ-27, REQ-28, REQ-29, REQ-30). |
+| An admin or associated manager logically deletes a team | The API preserves the team as inactive. Associated managers can read only its identifier, name, and status and cannot change it; employees cannot access it. Admins can read the full record and restore it (REQ-27, REQ-28, REQ-29, REQ-30, REQ-45, REQ-48). |
+| An admin restores a deleted employee or manager | The API reactivates the record and restores prior links only to active teams (REQ-43, REQ-44, REQ-46, REQ-47). |
+| An admin restores an inactive team | The API reactivates the team and preserves its existing associations; access still follows employee and manager active states (REQ-45). |
+| An admin or manager repeats an existing association request | The API returns success and keeps one association (REQ-49, REQ-50). |
+| A request omits a required person field or team name | The API rejects the request; person records require name, email, and phone, and teams require a name (REQ-51, REQ-52). |
+| A manager uses a token issued before logical deletion | The API rejects the next protected request made with that token (REQ-53). |
+| A user submits invalid application-managed credentials | MSForm rejects token issuance (REQ-57). |
+| The API returns an error to the React application | The API returns an HTTP status and a consistently structured JSON error body. React does not automatically retry mutations and retries reads only for errors classified as transient (REQ-54, REQ-55, REQ-58). |
 | A manager renames, deletes, or changes associations on a team not associated with that manager | The API rejects the request (REQ-37). |
 | A manager changes team membership or manager assignments | The API permits the action only for teams associated with the acting manager (REQ-17, REQ-18, REQ-22, REQ-23). |
 
@@ -141,21 +170,24 @@ Success is a binary pre-release gate: 100% of agreed employee CRUD and team/perm
 ## Seams
 | Other system | Contract | Availability behavior |
 |---|---|---|
-| Internal React application | Consumes the API for admin and manager employee/team operations. | API error and retry behavior is not yet defined. |
+| Internal React application | Consumes the API for admin and manager employee/team operations. | The API returns HTTP status codes and a consistent JSON error body. React does not automatically retry mutations and retries reads only for errors classified as transient; exact error fields and transient classification are set in the technical API contract (REQ-54, REQ-55, REQ-58). |
 
 ## Product specifics
 ### Initial administrator provisioning
 
-The first admin is provisioned through SQL. The authentication token identifies the user's database record and carries the user's roles. The token issuer and login flow remain unspecified.
+The first admin is provisioned through SQL. MSForm validates application-managed credentials and issues tokens that identify the user's database record and carry the user's roles. An operational process supplies the initial admin credential. After logical manager deletion, the API rejects already-issued tokens on the next protected request. Token format, lifetime, credential provisioning mechanics, and immediate-invalidation implementation belong to technical design.
+
+## Changes to the parent
+None — this epic has no parent PRD.
 
 ## Chunky story slice map
 ### Story slices
 
 | Story | Outcome | Journey |
 |---|---|---|
-| ST-1 — Admin manages people | Admin can create, read, update, and logically delete employee and manager records while preserving the agreed access and membership behavior. | Admin provisions people and teams |
-| ST-2 — Admin provisions teams | Admin can create and rename teams, assign managers, manage employee membership, and logically delete teams with the agreed inactive behavior. | Admin provisions people and teams |
-| ST-3 — Manager manages assigned teams | Manager can create, rename, and logically delete only associated teams, select active employees, manage membership and manager assignments, and respect team access rules. | Manager organizes an assigned team |
+| ST-1 — Admin manages people | Admin can create, read, update, logically delete, and restore employee and manager records while preserving the agreed access and membership behavior. | Admin provisions people and teams |
+| ST-2 — Admin provisions teams | Admin can create, rename, restore, and logically delete teams, read full inactive team records, assign managers, and manage employee membership. | Admin provisions people and teams |
+| ST-3 — Manager manages assigned teams | Manager can create, rename, and logically delete only associated teams, select active employees, manage membership and manager assignments, and receive the agreed error behavior. | Manager organizes an assigned team |
 
 ### 100% REQ Coverage Matrix
 
@@ -166,15 +198,15 @@ The first admin is provisioned through SQL. The authentication token identifies 
 | REQ-14, REQ-17–REQ-30, REQ-37–REQ-38, REQ-40, REQ-42 | ST-3 |
 | REQ-34, REQ-36, REQ-39 | ST-1 |
 | REQ-35 (OKR-1) | ST-3 |
+| REQ-43–REQ-44, REQ-46–REQ-47, REQ-51, REQ-53 | ST-1 |
+| REQ-45, REQ-48–REQ-49, REQ-52 | ST-2 |
+| REQ-50, REQ-54–REQ-55 | ST-3 |
+| REQ-56–REQ-57 | ST-1 |
+| REQ-58 | ST-3 |
 | INV-1, INV-15–INV-17 | ST-1 |
 | INV-2–INV-4, INV-6, INV-8, INV-12–INV-14, INV-18–INV-19 | ST-2 |
 | INV-5, INV-7, INV-9, INV-11, INV-20 | ST-3 |
 | INV-10 | ST-1 |
 
 ## Open questions
-- **OQ-1 — Token issuer and login:** Owner: Product/engineering, to be assigned. Needed before implementation. Which service issues the authentication token, and how does the first SQL-provisioned admin sign in? Blocks REQ-34 and REQ-39.
-- **OQ-2 — Deleted manager token:** Owner: Product/engineering, to be assigned. Needed before authorization stories are ready. Does logical manager deletion revoke the manager role in existing authentication tokens? Blocks REQ-10, REQ-11, REQ-34, and REQ-39.
-- **OQ-3 — Deleted record restoration:** Owner: Product owner, to be assigned. Needed before admin CRUD stories are ready. Can an admin restore a logically deleted employee, manager, or team? Blocks REQ-04, REQ-10, and REQ-27.
-- **OQ-4 — Inactive team admin view:** Owner: Product owner, to be assigned. Needed before the team deletion story is ready. Can admins view or restore an inactive team, given that associated managers can view only its basic information? Blocks REQ-27–REQ-29.
-- **OQ-5 — Record fields and duplicate actions:** Owner: Product/engineering, to be assigned. Needed during technical design. Which employee, manager, and team fields are required, and how does the API respond to duplicate membership or manager assignments? Blocks REQ-01–REQ-03, REQ-07–REQ-09, REQ-12–REQ-23, and REQ-41–REQ-42.
-- **OQ-6 — API error contract:** Owner: Product/engineering, to be assigned. Needed before React integration. What error response and retry behavior does the React application require? Blocks the React-facing API contract.
+- **OQ-6 — API error details:** Owner: API/React technical design, name to be assigned. Needed before React integration. Which JSON error fields and HTTP status mapping form the consistent contract, and how does the API classify transient errors for safe read retries? The policy is settled: no automatic mutation retries, with retries limited to safe reads explicitly classified as transient.

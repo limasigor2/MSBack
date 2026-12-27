@@ -3,7 +3,7 @@ id: 3
 type: story
 title: "Gerente organiza equipes atribuídas"
 parent: epic-gestao-de-times-via-api-rest
-covers: [REQ-14, REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-35, REQ-37, REQ-38, REQ-40, REQ-42]
+covers: [REQ-14, REQ-17, REQ-18, REQ-19, REQ-20, REQ-21, REQ-22, REQ-23, REQ-24, REQ-25, REQ-26, REQ-35, REQ-37, REQ-38, REQ-40, REQ-42, REQ-50, REQ-54, REQ-55, REQ-58]
 okrs: [OKR-1]
 invariants: [INV-5, INV-7, INV-9, INV-11, INV-20]
 context: ["pom.xml", "_bmad-output/epic-gestao-de-times-via-api-rest/epic-gestao-de-times-via-api-rest.md", "_bmad-output/epic-gestao-de-times-via-api-rest/prd-epic-gestao-de-times-via-api-rest/prd-epic-gestao-de-times-via-api-rest.md"]
@@ -17,7 +17,7 @@ risk: high
 
 ## Description
 
-Um gerente cria, renomeia e exclui logicamente apenas suas equipes, seleciona funcionários ativos e controla membros e outros gerentes dentro do escopo permitido.
+Um gerente cria, renomeia e exclui logicamente apenas suas equipes, seleciona funcionários ativos, controla membros e outros gerentes dentro do escopo permitido e recebe erros conforme o contrato da API.
 
 ## Requirements
 
@@ -37,6 +37,10 @@ Um gerente cria, renomeia e exclui logicamente apenas suas equipes, seleciona fu
 - **REQ-38 — Reject deleted employee assignment:** IF an employee is logically deleted, THEN the API shall reject an attempt to add that employee to a team.
 - **REQ-40 — Restrict profile reads:** IF a non-admin requests an employee or manager record outside the manager employee lookup, THEN the API shall reject the request.
 - **REQ-42 — Manager renames team:** WHEN a manager renames an active team that the manager manages, the API shall update the team name.
+- **REQ-50 — Idempotent manager associations:** WHEN a manager requests an employee-team or manager-team association that already exists, the API shall return success and preserve one association.
+- **REQ-54 — Consistent API errors:** WHEN the API rejects a request, the API shall return an HTTP status and a JSON error body with a consistent structure.
+- **REQ-55 — No mutation retries:** The React application shall not automatically retry mutations.
+- **REQ-58 — Retry transient reads:** The React application shall retry read requests only for API errors classified as transient.
 
 ## Invariants & Boundaries
 
@@ -54,6 +58,8 @@ Um gerente cria, renomeia e exclui logicamente apenas suas equipes, seleciona fu
 | REQ-24 | Manager requests teams. | API returns only associated teams. | API acceptance test |
 | REQ-25, REQ-40 | Manager searches employees or requests profile data. | API returns only active lookup fields for assignment or rejects non-lookup profile reads. | API negative and positive tests |
 | REQ-37, REQ-38, REQ-42 | Manager changes an unmanaged team, adds a deleted employee, or renames a managed team. | Unmanaged and deleted-employee actions are rejected; managed rename succeeds. | API negative and positive tests |
+| REQ-50 | Manager repeats an existing employee or manager association request. | The request succeeds and only one association remains. | API acceptance test |
+| REQ-54–REQ-55, REQ-58 | API rejects a request and React handles the error. | The API returns a consistent JSON error body; React does not automatically retry mutations and retries reads only for errors classified as transient. | API contract and client integration tests |
 | REQ-35 (OKR-1) | Acceptance suite completes. | 100% of agreed employee CRUD and team/permission scenarios pass. | API acceptance report |
 
 Verify: Run the API acceptance suite as an associated manager and a non-associated manager, prove team visibility and lookup limits, mutate memberships and manager assignments, and report 100% OKR-1 scenario pass.
@@ -61,7 +67,3 @@ Verify: Run the API acceptance suite as an associated manager and a non-associat
 ## References
 
 - parent — _bmad-output/epic-gestao-de-times-via-api-rest/epic-gestao-de-times-via-api-rest.md
-
-## Notes
-
-- Unknown: OQ-5 and OQ-6 require decisions before implementation.
