@@ -6,15 +6,14 @@
 id = 1
 type = "story"
 title = "Administrador gerencia pessoas"
-description = "Um administrador cria, consulta, atualiza e exclui logicamente funcionários e gerentes, preservando registros e removendo vínculos conforme as regras de acesso."
-verify = "Uma execução da suíte de aceitação comprova o CRUD administrativo, a exclusão lógica e a negativa de ações não administrativas."
-covers = ["REQ-01","REQ-02","REQ-03","REQ-04","REQ-05","REQ-06","REQ-07","REQ-08","REQ-09","REQ-10","REQ-11","REQ-34","REQ-36","REQ-39"]
+description = "Um administrador administra funcionários e gerentes pela API. Uma pessoa responsável provisiona a credencial inicial do administrador pelo processo operacional controlado. O administrador autentica-se no MSForm, gerencia os registros e restaura somente vínculos anteriores com equipes ativas."
+verify = "A suíte de aceitação comprova login válido e inválido, CRUD administrativo, exclusão e restauração lógicas, e rejeição de escritas não administrativas."
+covers = ["REQ-01","REQ-02","REQ-03","REQ-04","REQ-05","REQ-06","REQ-07","REQ-08","REQ-09","REQ-10","REQ-11","REQ-34","REQ-36","REQ-39","REQ-43","REQ-44","REQ-46","REQ-47","REQ-51","REQ-53","REQ-56","REQ-57"]
 okrs = ["OKR-1"]
 invariants = ["INV-1","INV-10","INV-15","INV-16","INV-17"]
 after = []
 hitl = true
 risk = "high"
-unknown = "OQ-1, OQ-2, OQ-3 and OQ-5 require decisions before implementation."
 plan_checkpoint = true
 refine = true
 
