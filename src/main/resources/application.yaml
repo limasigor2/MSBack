@@ -7,5 +7,12 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: none
+  flyway:
+    enabled: true
+app:
+  security:
+    jwt:
+      secret: ${MSFORM_JWT_SECRET:}
