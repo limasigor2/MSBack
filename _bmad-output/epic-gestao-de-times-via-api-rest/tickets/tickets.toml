@@ -1,0 +1,50 @@
+# A container's agreed children, in its tickets/ folder.
+# Table order is build order.
+# next_id = 4
+
+[[entry]]
+id = 1
+type = "story"
+title = "Administrador gerencia pessoas"
+description = "Um administrador cria, consulta, atualiza e exclui logicamente funcionários e gerentes, preservando registros e removendo vínculos conforme as regras de acesso."
+verify = "Uma execução da suíte de aceitação comprova o CRUD administrativo, a exclusão lógica e a negativa de ações não administrativas."
+covers = ["REQ-01","REQ-02","REQ-03","REQ-04","REQ-05","REQ-06","REQ-07","REQ-08","REQ-09","REQ-10","REQ-11","REQ-34","REQ-36","REQ-39"]
+okrs = ["OKR-1"]
+invariants = ["INV-1","INV-10","INV-15","INV-16","INV-17"]
+after = []
+hitl = true
+risk = "high"
+unknown = "OQ-1, OQ-2, OQ-3 and OQ-5 require decisions before implementation."
+plan_checkpoint = true
+refine = true
+
+[[entry]]
+id = 2
+type = "story"
+title = "Administrador provisiona equipes"
+description = "Um administrador cria e renomeia equipes, atribui gerentes, gerencia associações de funcionários e realiza exclusão lógica sem apagar registros."
+verify = "Uma suíte de aceitação cria equipes com gerentes, altera membros e confirma o estado inativo e as regras de equipes sem gerente."
+covers = ["REQ-12","REQ-13","REQ-15","REQ-16","REQ-27","REQ-28","REQ-29","REQ-30","REQ-31","REQ-32","REQ-33","REQ-41"]
+okrs = ["OKR-1"]
+invariants = ["INV-2","INV-3","INV-4","INV-6","INV-8","INV-12","INV-13","INV-14","INV-18","INV-19"]
+after = [1]
+hitl = false
+risk = "high"
+unknown = "OQ-3, OQ-4 and OQ-5 require decisions before implementation."
+refine = true
+
+[[entry]]
+id = 3
+type = "story"
+title = "Gerente organiza equipes atribuídas"
+description = "Um gerente cria, renomeia e exclui logicamente apenas suas equipes, seleciona funcionários ativos e controla membros e outros gerentes dentro do escopo permitido."
+verify = "Uma suíte de aceitação comprova visibilidade limitada, operações permitidas e negadas, remoção de acesso e a meta OKR-1."
+covers = ["REQ-14","REQ-17","REQ-18","REQ-19","REQ-20","REQ-21","REQ-22","REQ-23","REQ-24","REQ-25","REQ-26","REQ-35","REQ-37","REQ-38","REQ-40","REQ-42"]
+okrs = ["OKR-1"]
+invariants = ["INV-5","INV-7","INV-9","INV-11","INV-20"]
+after = [2]
+hitl = false
+risk = "high"
+unknown = "OQ-5 and OQ-6 require decisions before implementation."
+plan_checkpoint = true
+refine = true
