@@ -52,17 +52,18 @@ Um administrador administra funcionários e gerentes pela API. Uma pessoa respon
 | Case / ID | Input / Condition | Expected Observable Output | Check Method |
 | --- | --- | --- | --- |
 | REQ-01–REQ-03, REQ-07–REQ-09 | Authenticated admin creates and updates valid employee and manager records, then reads them. | Subsequent reads show the persisted field values. | API acceptance tests |
+| REQ-02, REQ-08 | Authenticated admin requests a newly created employee and manager record. | Each read returns the stored database record and role. | Employee and manager read API tests |
 | REQ-04–REQ-06 | Admin deletes an existing employee. | Employee record remains logically deleted and all memberships end; employee access is denied. | API acceptance tests |
 | REQ-10–REQ-11 | Admin deletes an existing manager. | Manager record remains logically deleted and all team assignments end. | API acceptance tests |
 | REQ-36 | Non-admin writes an employee or manager. | API rejects the write. | Negative API test |
 | REQ-34, REQ-39 | Authenticated admin and non-admin tokens access protected employee/manager operations. | API identifies each user by token ID and roles, and rejects non-admin writes. | Protected-endpoint API tests |
 | REQ-43–REQ-44, REQ-46–REQ-47 | Admin restores deleted employee and manager records. | Records become active and only prior links to active teams return. | API acceptance tests |
-| REQ-51 | Admin creates or updates an employee or manager. | Name, email, and phone are required. | API validation tests |
+| REQ-51 | Admin creates or updates an employee or manager with missing or invalid person fields. | Missing or blank name, invalid email, and missing or blank phone are rejected; valid name, email, and phone are accepted for both roles. | Employee and manager validation API tests |
 | REQ-53 | Admin deletes a manager, then the manager uses an existing token. | The next protected request is rejected. | Authentication integration test |
 | REQ-56–REQ-57 | Initially provisioned admin signs in with valid credentials; an invalid credential is submitted. | MSForm issues a role-bearing token only for valid credentials. | Authentication integration test |
 | (OKR-1) | Before release, run the agreed employee CRUD and team/permission acceptance scenarios. | The API acceptance report shows 100% pass and is reviewed by the release owner. | Release acceptance report |
 
-Verify: Run the API acceptance suite with seeded admin, employee, and manager records. Prove valid and invalid sign-in, administrative CRUD, deletion and restoration, and rejection of non-admin writes.
+Verify: Run the API acceptance suite with seeded admin, employee, and manager records. Prove valid and invalid sign-in, administrative CRUD including separate employee and manager reads, deletion and restoration, required-field validation for both roles, and rejection of non-admin writes.
 
 ## References
 
@@ -73,3 +74,4 @@ Verify: Run the API acceptance suite with seeded admin, employee, and manager re
 
 - Risk: High — an authorization or deletion failure can expose records or retain access after revocation.
 - Independent check: verify that every protected route rejects a manager token issued before that manager's logical deletion.
+- Technical contract: duplicate employee or manager email currently maps to a database conflict response with HTTP 409; this implementation detail does not add or change a PRD requirement.
