@@ -196,6 +196,18 @@ class PeopleApiIntegrationTests {
 		assertThat(created.role()).isEqualTo(PersonRole.MANAGER);
 
 		Person manager = personRepository.findById(created.id()).orElseThrow();
+		PersonResponse read = restTestClient.get()
+				.uri("/api/admin/managers/" + created.id())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(PersonResponse.class)
+				.getResponseBody();
+		assertThat(read).isNotNull();
+		assertThat(read.name()).isEqualTo("Manager");
+		assertThat(read.email()).isEqualTo("manager@example.com");
+		assertThat(read.phone()).isEqualTo("555-0120");
+
 		TeamMembership membership = membershipRepository.save(new TeamMembership(manager, activeTeam));
 		TeamMembership inactiveMembership =
 				membershipRepository.save(new TeamMembership(manager, inactiveTeam));
@@ -372,13 +384,60 @@ class PeopleApiIntegrationTests {
 				.getResponseBody();
 		assertThat(invalidEmployee).contains("\"error\":\"bad_request\"");
 
-		restTestClient.post()
+		PersonResponse employee = restTestClient.post()
 				.uri("/api/admin/employees")
 				.headers(headers -> headers.addAll(adminHeaders))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(personRequest("Employee", "employee@example.com", "555-0106"))
 				.exchange()
-				.expectStatus().isCreated();
+				.expectStatus().isCreated()
+				.returnResult(PersonResponse.class)
+				.getResponseBody();
+		assertThat(employee).isNotNull();
+
+		String missingEmployeePhone = restTestClient.post()
+				.uri("/api/admin/employees")
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Employee", "email", "missing-phone-employee@example.com"))
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(missingEmployeePhone).contains("\"error\":\"bad_request\"");
+
+		String missingManagerPhone = restTestClient.post()
+				.uri("/api/admin/managers")
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Manager", "email", "missing-phone-manager@example.com"))
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(missingManagerPhone).contains("\"error\":\"bad_request\"");
+
+		String blankManagerPhoneOnUpdate = restTestClient.put()
+				.uri("/api/admin/managers/" + manager.getId())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(personRequest("Manager", "manager@example.com", " "))
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(blankManagerPhoneOnUpdate).contains("\"error\":\"bad_request\"");
+
+		String invalidEmployeeOnUpdate = restTestClient.put()
+				.uri("/api/admin/employees/" + employee.id())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(personRequest(" ", "bad-email", " "))
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(invalidEmployeeOnUpdate).contains("\"error\":\"bad_request\"");
 
 		String duplicateEmail = restTestClient.post()
 				.uri("/api/admin/employees")

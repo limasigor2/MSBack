@@ -53,3 +53,12 @@ baseline_revision: "8b31410b726b8a51f8b12d1524d77cae92543f17"
 - Ruling: One `Person` row has one role - this keeps employee and manager authorization explicit while sharing authentication - if users need multiple roles later, extend the schema and token claims.
 - Ruling: Deletion retains association history and marks links removed by person deletion - this restores only prior links to active teams and does not revive manual removals - if product semantics differ, revise the membership state model.
 - Ruling: JWTs expire after 15 minutes - this limits exposure while preserving the approved bearer-token contract - if clients need a different lifetime, change the token policy.
+
+## Code Review
+
+### 2026-12-29
+
+**Code review complete.** 0 `decision-needed`, 2 `patch`, 0 `defer`, 0 rejected.
+
+- [x] [Review][Patch] Manager read remains untested [src/test/java/com/ntr/MSForm/PeopleApiIntegrationTests.java:187]
+- [x] [Review][Patch] Required-field validation coverage is incomplete [src/test/java/com/ntr/MSForm/PeopleApiIntegrationTests.java:349]
