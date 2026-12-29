@@ -2,6 +2,7 @@ package com.ntr.MSForm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
 import java.util.Map;
 
 import com.ntr.MSForm.auth.api.LoginRequest;
@@ -449,6 +450,71 @@ class PeopleApiIntegrationTests {
 				.returnResult(String.class)
 				.getResponseBody();
 		assertThat(duplicateEmail).contains("\"error\":\"conflict\"");
+	}
+
+	@Test
+	void employeeAndManagerCreateAndUpdateRejectInvalidRequiredFields() {
+		HttpHeaders adminHeaders = authenticatedHeaders(ADMIN_EMAIL, ADMIN_PASSWORD);
+		List<Map<String, String>> invalidRequests = List.of(
+				Map.of("email", "person@example.com", "phone", "555-0101"),
+				Map.of("name", " ", "email", "person@example.com", "phone", "555-0101"),
+				Map.of("name", "Person", "phone", "555-0101"),
+				Map.of("name", "Person", "email", " ", "phone", "555-0101"),
+				Map.of("name", "Person", "email", "invalid-email", "phone", "555-0101"),
+				Map.of("name", "Person", "email", "person@example.com"),
+				Map.of("name", "Person", "email", "person@example.com", "phone", " "));
+
+		Map.of(
+				"/api/admin/employees", PersonRole.EMPLOYEE,
+				"/api/admin/managers", PersonRole.MANAGER)
+				.forEach((collection, role) -> {
+					String email = role == PersonRole.EMPLOYEE
+							? "employee-fields@example.com"
+							: "manager-fields@example.com";
+					Person person = personRepository.save(new Person(
+							"Valid Person",
+							email,
+							"555-0170",
+							role,
+							null));
+
+					for (Map<String, String> invalidRequest : invalidRequests) {
+						assertRejectedPersonCreate(collection, adminHeaders, invalidRequest);
+						assertRejectedPersonUpdate(collection + "/" + person.getId(), adminHeaders, invalidRequest);
+					}
+				});
+	}
+
+	private void assertRejectedPersonCreate(
+			String collection,
+			HttpHeaders adminHeaders,
+			Map<String, String> invalidRequest) {
+		String response = restTestClient.post()
+				.uri(collection)
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(invalidRequest)
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(response).contains("\"error\":\"bad_request\"");
+	}
+
+	private void assertRejectedPersonUpdate(
+			String resource,
+			HttpHeaders adminHeaders,
+			Map<String, String> invalidRequest) {
+		String response = restTestClient.put()
+				.uri(resource)
+				.headers(headers -> headers.addAll(adminHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(invalidRequest)
+				.exchange()
+				.expectStatus().isBadRequest()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(response).contains("\"error\":\"bad_request\"");
 	}
 
 	private HttpHeaders authenticatedHeaders(String email, String password) {

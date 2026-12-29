@@ -29,7 +29,7 @@ baseline_revision: "8b31410b726b8a51f8b12d1524d77cae92543f17"
 | REQ-44 | `src/main/java/com/ntr/MSForm/people/PersonService.java:75` | `./mvnw test`; manager CRUD integration case | Manager became active after restore. |
 | REQ-46 | `src/main/java/com/ntr/MSForm/people/PersonService.java:82` | `./mvnw test`; employee CRUD integration case | Restore reactivated only links to active teams; manual removals stayed inactive. |
 | REQ-47 | `src/main/java/com/ntr/MSForm/people/PersonService.java:82` | `./mvnw test`; manager CRUD integration case | Restore reactivated the active-team assignment and left the inactive-team assignment inactive. |
-| REQ-51 | `src/main/java/com/ntr/MSForm/people/api/PersonRequest.java:7` | `./mvnw test`; `PeopleApiIntegrationTests.employeeAndManagerRoutesRejectWrongRoleRecordsAndMissingRequiredFields` | Missing/blank name and invalid email returned 400; valid name, email, and phone were accepted. |
+| REQ-51 | `src/main/java/com/ntr/MSForm/people/api/PersonRequest.java:7` | `./mvnw test`; `PeopleApiIntegrationTests.employeeAndManagerCreateAndUpdateRejectInvalidRequiredFields`; employee and manager CRUD cases | Create and update returned structured 400 for missing/blank name, missing/blank/invalid email, and missing/blank phone on both roles; valid fields were accepted for both roles. |
 | REQ-53 | `src/main/java/com/ntr/MSForm/security/SecurityConfiguration.java:63` | `./mvnw test`; `PeopleApiIntegrationTests.managerCannotWritePeopleAndItsExistingTokenStopsWorkingAfterDeletion` | Existing manager token received 401 on its next protected request after deletion. |
 | REQ-56 | `src/main/java/com/ntr/MSForm/auth/TokenService.java:26` | `./mvnw test`; login integration case | Valid seeded admin credentials produced a bearer token with database ID and role. |
 | REQ-57 | `src/main/java/com/ntr/MSForm/auth/AuthService.java:28` | `./mvnw test`; login integration case | Invalid password returned 401 and no token. |
@@ -39,7 +39,7 @@ baseline_revision: "8b31410b726b8a51f8b12d1524d77cae92543f17"
 | INV-16 | `src/main/java/com/ntr/MSForm/security/SecurityConfiguration.java:63` | `./mvnw test`; deleted employee token integration case | Existing token for an inactive employee was rejected with 401. |
 | INV-17 | `src/main/java/com/ntr/MSForm/people/PersonService.java:60` | `./mvnw test`; manager CRUD integration case | Manager row was preserved with inactive status. |
 | OKR-1 | Employee and manager API tests in `src/test/java/com/ntr/MSForm/PeopleApiIntegrationTests.java` | `./mvnw test` | **NOT VERIFIED** as the release gate: this story's tests pass, but the complete agreed team and permission acceptance suite/report spans other stories. |
-| Acceptance — seeded API suite | API and persistence paths above | Live PostgreSQL migration and live invalid-login request; `./mvnw test` | **NOT VERIFIED** as a full release report; PostgreSQL V1 applied and live login rejection returned structured 401 JSON. |
+| Acceptance — seeded API suite | API and persistence paths above | `./mvnw test` (Spring Boot random-port API tests with seeded H2 records) | 11 tests passed, including sign-in, employee/manager CRUD, validation, deletion, restoration, and role rejection; the PostgreSQL live run and full release report remain **NOT VERIFIED**. |
 
 ## Review
 
@@ -47,6 +47,7 @@ baseline_revision: "8b31410b726b8a51f8b12d1524d77cae92543f17"
 - Verdict: one medium finding was confirmed and fixed. A database violation of the named email uniqueness constraint now maps to the existing 409 conflict response; unit tests exercise concurrent create/update and an HTTP test covers duplicate email.
 - Rejected findings: none.
 - Remaining scope gap: OKR-1's complete release acceptance report depends on team-management stories outside this story.
+- Follow-up review (2026-12-29): direct review of the single-file test diff and its request-validation contract found no defects; no additional findings were rejected.
 
 ## Rulings
 
