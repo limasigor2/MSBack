@@ -3,6 +3,9 @@ package com.ntr.MSForm.api;
 import com.ntr.MSForm.auth.InvalidCredentialsException;
 import com.ntr.MSForm.people.DuplicateEmailException;
 import com.ntr.MSForm.people.PersonNotFoundException;
+import com.ntr.MSForm.teams.TeamNotFoundException;
+import com.ntr.MSForm.teams.TeamAccessException;
+import com.ntr.MSForm.teams.TeamValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -26,6 +29,21 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(DuplicateEmailException.class)
 	public ResponseEntity<ApiError> duplicateEmail(DuplicateEmailException exception) {
 		return error(HttpStatus.CONFLICT, "conflict", exception.getMessage());
+	}
+
+	@ExceptionHandler(TeamNotFoundException.class)
+	public ResponseEntity<ApiError> teamNotFound(TeamNotFoundException exception) {
+		return error(HttpStatus.NOT_FOUND, "not_found", exception.getMessage());
+	}
+
+	@ExceptionHandler(TeamValidationException.class)
+	public ResponseEntity<ApiError> invalidTeam(TeamValidationException exception) {
+		return error(HttpStatus.BAD_REQUEST, "bad_request", exception.getMessage());
+	}
+
+	@ExceptionHandler(TeamAccessException.class)
+	public ResponseEntity<ApiError> forbiddenTeam(TeamAccessException exception) {
+		return error(HttpStatus.FORBIDDEN, "forbidden", exception.getMessage());
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

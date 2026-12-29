@@ -54,6 +54,10 @@ public class TeamMembership {
 		return team;
 	}
 
+	public Person getPerson() {
+		return person;
+	}
+
 	public boolean isActive() {
 		return active;
 	}
@@ -74,6 +78,11 @@ public class TeamMembership {
 
 	public void restoreAfterPersonDeletion() {
 		this.active = team.isActive();
+		this.removedByPersonDeletion = false;
+	}
+
+	public void activate() {
+		this.active = true;
 		this.removedByPersonDeletion = false;
 	}
 }
