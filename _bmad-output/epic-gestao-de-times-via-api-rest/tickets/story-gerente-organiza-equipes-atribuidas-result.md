@@ -12,6 +12,8 @@ baseline_revision: "89656e5c85735745e3401f763faff8af1b03e627"
 
 Implemented manager-owned team operations and manager employee lookup in the MSForm API. Manager mutations now verify that the acting JWT subject is an active manager associated with the target team.
 
+Patch 2 restored the ticket dependency frontmatter to `after: [2]`; the previously malformed `after:2]` token was corrected.
+
 ## Verification & AC Proof
 
 | ID | Implementation (file:line) | Executed Test / Command | Observed Result |
@@ -35,3 +37,4 @@ Implemented manager-owned team operations and manager employee lookup in the MSF
 - Independent two-pass result: one verified finding; repeated DELETE on an inactive team was allowed. Fixed in `TeamService.deleteForManager` with `requireActive(team)`.
 - Contract gaps: OpenAPI documentation now includes 400 and 401 responses for manager mutations.
 - Coverage: changed services, controllers, repositories, security, OpenAPI, and team integration tests were reviewed.
+- Patch 2 closeout review: zero verified findings. The ticket frontmatter is valid YAML, `after: [2]` is restored, and the ticket/result metadata remains consistent.
