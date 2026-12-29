@@ -1,0 +1,501 @@
+openapi: 3.0.3
+info:
+  title: MSForm API
+  description: API para autenticação e administração de pessoas e seus vínculos.
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+    description: Servidor local
+tags:
+  - name: Authentication
+    description: Operações de autenticação
+  - name: Employees
+    description: Administração de funcionários
+  - name: Managers
+    description: Administração de gestores
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Autentica uma pessoa
+      description: Valida as credenciais de uma pessoa ativa e retorna um JWT para uso nas operações administrativas.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login realizado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/admin/employees:
+    post:
+      tags:
+        - Employees
+      summary: Cria um funcionário
+      operationId: createEmployee
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonRequest"
+      responses:
+        "201":
+          description: Funcionário criado
+          headers:
+            Location:
+              description: URL do funcionário criado
+              schema:
+                type: string
+                example: /api/admin/employees/42
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/admin/employees/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      tags:
+        - Employees
+      summary: Consulta um funcionário
+      operationId: getEmployee
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Funcionário encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags:
+        - Employees
+      summary: Atualiza um funcionário
+      operationId: updateEmployee
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonRequest"
+      responses:
+        "200":
+          description: Funcionário atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags:
+        - Employees
+      summary: Desativa um funcionário
+      description: Desativa a pessoa e remove seus vínculos ativos com equipes. Operação idempotente.
+      operationId: deleteEmployee
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Funcionário desativado
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/admin/employees/{id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      tags:
+        - Employees
+      summary: Reativa um funcionário
+      description: Reativa a pessoa e restaura apenas os vínculos com equipes ativos que foram removidos pela desativação.
+      operationId: restoreEmployee
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Funcionário reativado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/admin/managers:
+    post:
+      tags:
+        - Managers
+      summary: Cria um gestor
+      operationId: createManager
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonRequest"
+      responses:
+        "201":
+          description: Gestor criado
+          headers:
+            Location:
+              description: URL do gestor criado
+              schema:
+                type: string
+                example: /api/admin/managers/42
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /api/admin/managers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    get:
+      tags:
+        - Managers
+      summary: Consulta um gestor
+      operationId: getManager
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Gestor encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags:
+        - Managers
+      summary: Atualiza um gestor
+      operationId: updateManager
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonRequest"
+      responses:
+        "200":
+          description: Gestor atualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+    delete:
+      tags:
+        - Managers
+      summary: Desativa um gestor
+      description: Desativa a pessoa e remove seus vínculos ativos com equipes. Operação idempotente.
+      operationId: deleteManager
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Gestor desativado
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/admin/managers/{id}/restore:
+    parameters:
+      - $ref: "#/components/parameters/PersonId"
+    post:
+      tags:
+        - Managers
+      summary: Reativa um gestor
+      description: Reativa a pessoa e restaura apenas os vínculos com equipes ativos que foram removidos pela desativação.
+      operationId: restoreManager
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Gestor reativado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT emitido pelo endpoint de login. Apenas pessoas ativas podem usá-lo.
+
+  parameters:
+    PersonId:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico da pessoa
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: E-mail da pessoa
+          example: admin@example.com
+        password:
+          type: string
+          format: password
+          description: Senha da pessoa
+          example: admin-password
+
+    TokenResponse:
+      type: object
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+          description: Token JWT de acesso
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+          example: Bearer
+        expiresIn:
+          type: integer
+          format: int64
+          description: Tempo de validade do token em segundos
+          example: 900
+
+    PersonRequest:
+      type: object
+      required:
+        - name
+        - email
+        - phone
+      properties:
+        name:
+          type: string
+          minLength: 1
+          description: Nome da pessoa
+          example: Ana Silva
+        email:
+          type: string
+          format: email
+          minLength: 1
+          description: E-mail único da pessoa
+          example: ana@example.com
+        phone:
+          type: string
+          minLength: 1
+          description: Telefone da pessoa
+          example: 555-0100
+
+    PersonResponse:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - phone
+        - role
+        - active
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 42
+        name:
+          type: string
+          example: Ana Silva
+        email:
+          type: string
+          format: email
+          example: ana@example.com
+        phone:
+          type: string
+          example: 555-0100
+        role:
+          $ref: "#/components/schemas/PersonRole"
+        active:
+          type: boolean
+          example: true
+
+    PersonRole:
+      type: string
+      enum:
+        - ADMIN
+        - EMPLOYEE
+        - MANAGER
+
+    ApiError:
+      type: object
+      required:
+        - status
+        - error
+        - message
+      properties:
+        status:
+          type: integer
+          format: int32
+          example: 400
+        error:
+          type: string
+          example: bad_request
+        message:
+          type: string
+          example: The request is invalid.
+
+  responses:
+    BadRequest:
+      description: Corpo da requisição inválido
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          example:
+            status: 400
+            error: bad_request
+            message: email must be a well-formed email address
+    Unauthorized:
+      description: Autenticação ausente, inválida ou relativa a uma pessoa inativa
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          examples:
+            invalidCredentials:
+              value:
+                status: 401
+                error: unauthorized
+                message: Invalid email or password.
+            authenticationRequired:
+              value:
+                status: 401
+                error: unauthorized
+                message: Authentication is required.
+    Forbidden:
+      description: Usuário autenticado sem a função ADMIN necessária
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          example:
+            status: 403
+            error: forbidden
+            message: You are not allowed to perform this operation.
+    NotFound:
+      description: Pessoa não encontrada ou com função diferente da rota
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          example:
+            status: 404
+            error: not_found
+            message: Person not found.
+    Conflict:
+      description: Já existe outra pessoa com o e-mail informado
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
+          example:
+            status: 409
+            error: conflict
+            message: A person with this email address already exists.
