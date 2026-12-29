@@ -39,8 +39,6 @@ paths:
                 $ref: "#/components/schemas/TokenResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
-        "404":
-          $ref: "#/components/responses/NotFound"
         "401":
           $ref: "#/components/responses/Unauthorized"
 
@@ -397,6 +395,10 @@ paths:
                 $ref: "#/components/schemas/TeamResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
@@ -408,6 +410,10 @@ paths:
       responses:
         "204":
           description: Equipe desativada
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -427,6 +433,10 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TeamResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -449,6 +459,10 @@ paths:
                 $ref: "#/components/schemas/TeamResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
     delete:
@@ -462,6 +476,10 @@ paths:
           description: Associação removida ou já inexistente
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -484,6 +502,10 @@ paths:
                 $ref: "#/components/schemas/TeamResponse"
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+           $ref: "#/components/responses/Unauthorized"
+        "403":
+           $ref: "#/components/responses/Forbidden"
         "404":
            $ref: "#/components/responses/NotFound"
     delete:
@@ -497,6 +519,10 @@ paths:
           description: Associação removida ou já inexistente
         "400":
           $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -511,12 +537,15 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Equipe ativa completa ou equipe inativa resumida para gestor associado
+          description: Equipe ativa completa para administrador; equipe ativa ou inativa resumida para gestor associado
           content:
             application/json:
-              oneOf:
-                - $ref: "#/components/schemas/TeamResponse"
-                - $ref: "#/components/schemas/TeamSummaryResponse"
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/TeamResponse"
+                  - $ref: "#/components/schemas/TeamSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -668,6 +697,7 @@ components:
         name:
           type: string
           minLength: 1
+          pattern: '.*\S.*'
           example: Plataforma
         managerIds:
           type: array
@@ -686,6 +716,7 @@ components:
         name:
           type: string
           minLength: 1
+          pattern: '.*\S.*'
           example: Plataforma Renomeada
 
     TeamPersonResponse:
@@ -709,6 +740,7 @@ components:
 
     TeamResponse:
       type: object
+      additionalProperties: false
       required:
         - id
         - name
@@ -734,6 +766,7 @@ components:
 
     TeamSummaryResponse:
       type: object
+      additionalProperties: false
       required:
         - id
         - name

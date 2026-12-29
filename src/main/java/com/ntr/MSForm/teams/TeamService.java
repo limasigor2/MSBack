@@ -86,7 +86,7 @@ public class TeamService {
 
 	@Transactional
 	public TeamResponse rename(long id, TeamRenameRequest request) {
-		Team team = findTeam(id);
+		Team team = findTeamForUpdate(id);
 		requireActive(team);
 		team.rename(request.name().trim());
 		return toResponse(teamRepository.save(team));
@@ -94,7 +94,7 @@ public class TeamService {
 
 	@Transactional
 	public void delete(long id) {
-		Team team = findTeam(id);
+		Team team = findTeamForUpdate(id);
 		if (!team.isActive()) {
 			return;
 		}
@@ -104,7 +104,7 @@ public class TeamService {
 
 	@Transactional
 	public TeamResponse restore(long id) {
-		Team team = findTeam(id);
+		Team team = findTeamForUpdate(id);
 		if (!team.isActive()) {
 			team.setActive(true);
 			teamRepository.save(team);
@@ -114,7 +114,7 @@ public class TeamService {
 
 	@Transactional
 	public TeamResponse addEmployee(long teamId, long personId) {
-		Team team = findTeam(teamId);
+		Team team = findTeamForUpdate(teamId);
 		requireActive(team);
 		addPerson(team, personId, PersonRole.EMPLOYEE);
 		return toResponse(team);
@@ -122,14 +122,14 @@ public class TeamService {
 
 	@Transactional
 	public void removeEmployee(long teamId, long personId) {
-		Team team = findTeam(teamId);
+		Team team = findTeamForUpdate(teamId);
 		requireActive(team);
 		removePerson(team, personId, PersonRole.EMPLOYEE);
 	}
 
 	@Transactional
 	public TeamResponse addManager(long teamId, long personId) {
-		Team team = findTeam(teamId);
+		Team team = findTeamForUpdate(teamId);
 		requireActive(team);
 		addPerson(team, personId, PersonRole.MANAGER);
 		return toResponse(team);
@@ -137,7 +137,7 @@ public class TeamService {
 
 	@Transactional
 	public void removeManager(long teamId, long personId) {
-		Team team = findTeam(teamId);
+		Team team = findTeamForUpdate(teamId);
 		requireActive(team);
 		removePerson(team, personId, PersonRole.MANAGER);
 	}
@@ -169,6 +169,10 @@ public class TeamService {
 
 	private Team findTeam(long id) {
 		return teamRepository.findById(id).orElseThrow(TeamNotFoundException::new);
+	}
+
+	private Team findTeamForUpdate(long id) {
+		return teamRepository.findLockedById(id).orElseThrow(TeamNotFoundException::new);
 	}
 
 	private static void requireActive(Team team) {

@@ -115,6 +115,17 @@ class TeamApiIntegrationTests {
 				.returnResult(TeamResponse.class)
 				.getResponseBody();
 		assertThat(second).isNotNull();
+		assertThat(second.managers()).extracting(teamPerson -> teamPerson.id())
+				.containsExactly(managerOne.getId());
+
+		restTestClient.post()
+				.uri("/api/admin/teams/" + second.id() + "/managers/" + managerOne.getId())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.exchange()
+				.expectStatus().isOk();
+		assertThat(membershipRepository.findAllByTeam_IdAndActiveTrue(second.id()))
+				.extracting(membership -> membership.getPerson().getId())
+				.containsExactly(managerOne.getId());
 
 		for (long teamId : List.of(first.id(), second.id())) {
 			restTestClient.post()
@@ -144,6 +155,24 @@ class TeamApiIntegrationTests {
 				.returnResult(String.class)
 				.getResponseBody();
 		assertThat(employeeRead).doesNotContain("managers").doesNotContain("employees");
+
+		restTestClient.delete()
+				.uri("/api/admin/teams/" + first.id() + "/employees/" + employee.getId())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.exchange()
+				.expectStatus().isNoContent();
+		assertThat(membershipRepository.findByTeam_IdAndPerson_Id(first.id(), employee.getId())
+				.orElseThrow().isActive()).isFalse();
+		assertThat(membershipRepository.findByTeam_IdAndPerson_Id(second.id(), employee.getId())
+				.orElseThrow().isActive()).isTrue();
+
+		restTestClient.delete()
+				.uri("/api/admin/teams/" + first.id() + "/managers/" + managerTwo.getId())
+				.headers(headers -> headers.addAll(adminHeaders))
+				.exchange()
+				.expectStatus().isNoContent();
+		assertThat(membershipRepository.findByTeam_IdAndPerson_Id(first.id(), managerTwo.getId())
+				.orElseThrow().isActive()).isFalse();
 	}
 
 	@Test
@@ -199,13 +228,19 @@ class TeamApiIntegrationTests {
 		assertThat(inactive.employees()).extracting(teamPerson -> teamPerson.id()).containsExactly(employee.getId());
 
 		HttpHeaders managerHeaders = authenticatedHeaders("manager@example.com", "manager-password");
-		restTestClient.get()
+		String inactiveManagerRead = restTestClient.get()
 				.uri("/api/teams/" + team.getId())
 				.headers(headers -> headers.addAll(managerHeaders))
 				.exchange()
 				.expectStatus().isOk()
 				.returnResult(String.class)
 				.getResponseBody();
+		assertThat(inactiveManagerRead)
+				.contains("\"id\":" + team.getId())
+				.contains("\"name\":\"Renamed\"")
+				.contains("\"active\":false")
+				.doesNotContain("managers")
+				.doesNotContain("employees");
 
 		HttpHeaders employeeHeaders = authenticatedHeaders("employee@example.com", "employee-password");
 		restTestClient.get()
@@ -245,7 +280,7 @@ class TeamApiIntegrationTests {
 				PersonRole.MANAGER, null));
 		Person employee = personRepository.save(new Person(
 				"Employee", "managerless-employee@example.com", "555-0222",
-				PersonRole.EMPLOYEE, null));
+				PersonRole.EMPLOYEE, passwordEncoder.encode("managerless-employee-password")));
 
 		TeamResponse team = restTestClient.post()
 				.uri("/api/admin/teams")
@@ -280,6 +315,14 @@ class TeamApiIntegrationTests {
 		assertThat(managerless.active()).isTrue();
 		assertThat(managerless.managers()).isEmpty();
 		assertThat(managerless.employees()).extracting(teamPerson -> teamPerson.id()).containsExactly(employee.getId());
+
+		HttpHeaders employeeHeaders = authenticatedHeaders(
+				"managerless-employee@example.com", "managerless-employee-password");
+		restTestClient.get()
+				.uri("/api/teams/" + team.id())
+				.headers(headers -> headers.addAll(employeeHeaders))
+				.exchange()
+				.expectStatus().isOk();
 
 		TeamResponse reassigned = restTestClient.post()
 				.uri("/api/admin/teams/" + team.id() + "/managers/" + replacement.getId())
