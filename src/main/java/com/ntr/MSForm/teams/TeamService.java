@@ -8,6 +8,7 @@ import com.ntr.MSForm.people.Person;
 import com.ntr.MSForm.people.PersonRepository;
 import com.ntr.MSForm.people.PersonRole;
 import com.ntr.MSForm.teams.api.TeamCreateRequest;
+import com.ntr.MSForm.teams.api.ManagerTeamCreateRequest;
 import com.ntr.MSForm.teams.api.TeamPersonResponse;
 import com.ntr.MSForm.teams.api.TeamRenameRequest;
 import com.ntr.MSForm.teams.api.TeamResponse;
@@ -56,6 +57,27 @@ public class TeamService {
 	}
 
 	@Transactional(readOnly = true)
+	public List<TeamSummaryResponse> listForManager(long userId, List<String> roles) {
+		requireManager(userId, roles);
+		return membershipRepository.findAllByPerson_IdAndActiveTrue(userId).stream()
+				.map(TeamMembership::getTeam)
+				.distinct()
+				.map(team -> new TeamSummaryResponse(team.getId(), team.getName(), team.isActive()))
+				.toList();
+	}
+
+	@Transactional
+	public TeamResponse createForManager(
+			ManagerTeamCreateRequest request,
+			long userId,
+			List<String> roles) {
+		requireManager(userId, roles);
+		Team team = teamRepository.save(new Team(request.name().trim(), true));
+		addPerson(team, userId, PersonRole.MANAGER);
+		return toResponse(team);
+	}
+
+	@Transactional(readOnly = true)
 	public Object getForUser(long id, Long userId, List<String> roles) {
 		Team team = findTeam(id);
 		Person user = personRepository.findById(userId)
@@ -93,11 +115,31 @@ public class TeamService {
 	}
 
 	@Transactional
+	public TeamResponse renameForManager(
+			long id,
+			TeamRenameRequest request,
+			long userId,
+			List<String> roles) {
+		Team team = requireManagedTeamForUpdate(id, userId, roles);
+		requireActive(team);
+		team.rename(request.name().trim());
+		return toResponse(teamRepository.save(team));
+	}
+
+	@Transactional
 	public void delete(long id) {
 		Team team = findTeamForUpdate(id);
 		if (!team.isActive()) {
 			return;
 		}
+		team.setActive(false);
+		teamRepository.save(team);
+	}
+
+	@Transactional
+	public void deleteForManager(long id, long userId, List<String> roles) {
+		Team team = requireManagedTeamForUpdate(id, userId, roles);
+		requireActive(team);
 		team.setActive(false);
 		teamRepository.save(team);
 	}
@@ -121,8 +163,31 @@ public class TeamService {
 	}
 
 	@Transactional
+	public TeamResponse addEmployeeForManager(
+			long teamId,
+			long personId,
+			long userId,
+			List<String> roles) {
+		Team team = requireManagedTeamForUpdate(teamId, userId, roles);
+		requireActive(team);
+		addPerson(team, personId, PersonRole.EMPLOYEE);
+		return toResponse(team);
+	}
+
+	@Transactional
 	public void removeEmployee(long teamId, long personId) {
 		Team team = findTeamForUpdate(teamId);
+		requireActive(team);
+		removePerson(team, personId, PersonRole.EMPLOYEE);
+	}
+
+	@Transactional
+	public void removeEmployeeForManager(
+			long teamId,
+			long personId,
+			long userId,
+			List<String> roles) {
+		Team team = requireManagedTeamForUpdate(teamId, userId, roles);
 		requireActive(team);
 		removePerson(team, personId, PersonRole.EMPLOYEE);
 	}
@@ -136,8 +201,31 @@ public class TeamService {
 	}
 
 	@Transactional
+	public TeamResponse addManagerForManager(
+			long teamId,
+			long personId,
+			long userId,
+			List<String> roles) {
+		Team team = requireManagedTeamForUpdate(teamId, userId, roles);
+		requireActive(team);
+		addPerson(team, personId, PersonRole.MANAGER);
+		return toResponse(team);
+	}
+
+	@Transactional
 	public void removeManager(long teamId, long personId) {
 		Team team = findTeamForUpdate(teamId);
+		requireActive(team);
+		removePerson(team, personId, PersonRole.MANAGER);
+	}
+
+	@Transactional
+	public void removeManagerForManager(
+			long teamId,
+			long personId,
+			long userId,
+			List<String> roles) {
+		Team team = requireManagedTeamForUpdate(teamId, userId, roles);
 		requireActive(team);
 		removePerson(team, personId, PersonRole.MANAGER);
 	}
@@ -173,6 +261,32 @@ public class TeamService {
 
 	private Team findTeamForUpdate(long id) {
 		return teamRepository.findLockedById(id).orElseThrow(TeamNotFoundException::new);
+	}
+
+	private void requireManager(long userId, List<String> roles) {
+		if (roles == null || !roles.contains("MANAGER")) {
+			throw new TeamAccessException();
+		}
+		personRepository.findById(userId)
+				.filter(Person::isActive)
+				.filter(person -> person.getRole() == PersonRole.MANAGER)
+				.orElseThrow(TeamAccessException::new);
+	}
+
+	private Team requireManagedTeamForUpdate(
+			long teamId,
+			long userId,
+			List<String> roles) {
+		requireManager(userId, roles);
+		Team team = findTeamForUpdate(teamId);
+		boolean associated = membershipRepository
+				.findByTeam_IdAndPerson_Id(teamId, userId)
+				.map(TeamMembership::isActive)
+				.orElse(false);
+		if (!associated) {
+			throw new TeamAccessException();
+		}
+		return team;
 	}
 
 	private static void requireActive(Team team) {

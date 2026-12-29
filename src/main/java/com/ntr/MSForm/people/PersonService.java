@@ -3,10 +3,12 @@ package com.ntr.MSForm.people;
 import java.util.List;
 import java.util.Locale;
 
+import com.ntr.MSForm.people.api.EmployeeLookupResponse;
 import com.ntr.MSForm.people.api.PersonRequest;
 import com.ntr.MSForm.people.api.PersonResponse;
 import com.ntr.MSForm.teams.TeamMembership;
 import com.ntr.MSForm.teams.TeamMembershipRepository;
+import com.ntr.MSForm.teams.TeamAccessException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -82,6 +84,33 @@ public class PersonService {
 		removedMemberships.forEach(TeamMembership::restoreAfterPersonDeletion);
 		membershipRepository.saveAll(removedMemberships);
 		return toResponse(person);
+	}
+
+	@Transactional(readOnly = true)
+	public List<EmployeeLookupResponse> lookupActiveEmployees(
+			String search,
+			long userId,
+			List<String> roles) {
+		if (!roles.contains("MANAGER")) {
+			throw new TeamAccessException();
+		}
+		personRepository.findById(userId)
+				.filter(Person::isActive)
+				.filter(person -> person.getRole() == PersonRole.MANAGER)
+				.orElseThrow(TeamAccessException::new);
+
+		String normalizedSearch = search == null ? "" : search.trim().toLowerCase(Locale.ROOT);
+		return personRepository.findAllByRoleAndActiveTrue(PersonRole.EMPLOYEE).stream()
+				.filter(person -> normalizedSearch.isEmpty()
+						|| person.getName().toLowerCase(Locale.ROOT).contains(normalizedSearch)
+						|| person.getEmail().toLowerCase(Locale.ROOT).contains(normalizedSearch)
+						|| person.getPhone().toLowerCase(Locale.ROOT).contains(normalizedSearch))
+				.map(person -> new EmployeeLookupResponse(
+						person.getId(),
+						person.getName(),
+						person.getEmail(),
+						person.getPhone()))
+				.toList();
 	}
 
 	private Person findPerson(long id, PersonRole role) {

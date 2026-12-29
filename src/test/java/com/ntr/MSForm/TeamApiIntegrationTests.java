@@ -335,6 +335,169 @@ class TeamApiIntegrationTests {
 		assertThat(reassigned.employees()).extracting(teamPerson -> teamPerson.id()).containsExactly(employee.getId());
 	}
 
+	@Test
+	void managerOrganizesOnlyAssignedTeamsAndLookupsOnlyActiveEmployees() {
+		Person actingManager = personRepository.save(new Person(
+				"Acting Manager", "acting-manager@example.com", "555-0230",
+				PersonRole.MANAGER, passwordEncoder.encode("acting-password")));
+		Person otherManager = personRepository.save(new Person(
+				"Other Manager", "other-manager@example.com", "555-0231",
+				PersonRole.MANAGER, passwordEncoder.encode("other-password")));
+		Person employee = personRepository.save(new Person(
+				"Active Employee", "active.employee@example.com", "555-0232",
+				PersonRole.EMPLOYEE, passwordEncoder.encode("employee-password")));
+		Person deletedEmployee = personRepository.save(new Person(
+				"Deleted Employee", "deleted.employee@example.com", "555-0233",
+				PersonRole.EMPLOYEE, null));
+		deletedEmployee.setActive(false);
+		personRepository.save(deletedEmployee);
+
+		HttpHeaders actingHeaders = authenticatedHeaders(
+				"acting-manager@example.com", "acting-password");
+		HttpHeaders otherHeaders = authenticatedHeaders(
+				"other-manager@example.com", "other-password");
+
+		TeamResponse created = restTestClient.post()
+				.uri("/api/teams")
+				.headers(headers -> headers.addAll(actingHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Manager-owned Team"))
+				.exchange()
+				.expectStatus().isCreated()
+				.returnResult(TeamResponse.class)
+				.getResponseBody();
+		assertThat(created).isNotNull();
+		assertThat(created.managers()).extracting(teamPerson -> teamPerson.id())
+				.containsExactly(actingManager.getId());
+
+		String managerList = restTestClient.get()
+				.uri("/api/teams")
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(managerList).contains("Manager-owned Team");
+
+		restTestClient.get()
+				.uri("/api/teams")
+				.headers(headers -> headers.addAll(otherHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(String.class)
+				.value(body -> assertThat(body).doesNotContain("Manager-owned Team"));
+
+		restTestClient.put()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(otherHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Forbidden rename"))
+				.exchange()
+				.expectStatus().isForbidden();
+
+		restTestClient.post()
+				.uri("/api/teams/" + created.id() + "/employees/" + employee.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk();
+		restTestClient.post()
+				.uri("/api/teams/" + created.id() + "/employees/" + employee.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk();
+		assertThat(membershipRepository.findAllByTeam_IdAndActiveTrue(created.id()))
+				.extracting(membership -> membership.getPerson().getId())
+				.containsExactlyInAnyOrder(actingManager.getId(), employee.getId());
+
+		restTestClient.post()
+				.uri("/api/teams/" + created.id() + "/employees/" + deletedEmployee.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		restTestClient.post()
+				.uri("/api/teams/" + created.id() + "/managers/" + otherManager.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk();
+		restTestClient.post()
+				.uri("/api/teams/" + created.id() + "/managers/" + otherManager.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk();
+		assertThat(membershipRepository.findAllByTeam_IdAndActiveTrue(created.id()))
+				.extracting(membership -> membership.getPerson().getId())
+				.contains(actingManager.getId(), otherManager.getId(), employee.getId());
+
+		TeamResponse renamed = restTestClient.put()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Renamed by Manager"))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(TeamResponse.class)
+				.getResponseBody();
+		assertThat(renamed).isNotNull();
+		assertThat(renamed.name()).isEqualTo("Renamed by Manager");
+
+		String lookup = restTestClient.get()
+				.uri("/api/employees/lookup?search=active")
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(lookup)
+				.contains("Active Employee")
+				.contains("active.employee@example.com")
+				.contains("555-0232")
+				.doesNotContain("Deleted Employee");
+
+		restTestClient.get()
+				.uri("/api/admin/employees/" + employee.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isForbidden();
+
+		restTestClient.delete()
+				.uri("/api/teams/" + created.id() + "/employees/" + employee.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isNoContent();
+		assertThat(membershipRepository.findByTeam_IdAndPerson_Id(created.id(), employee.getId())
+				.orElseThrow().isActive()).isFalse();
+
+		restTestClient.delete()
+				.uri("/api/teams/" + created.id() + "/managers/" + otherManager.getId())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isNoContent();
+		assertThat(membershipRepository.findByTeam_IdAndPerson_Id(created.id(), otherManager.getId())
+				.orElseThrow().isActive()).isFalse();
+
+		restTestClient.delete()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isNoContent();
+		assertThat(teamRepository.findById(created.id()).orElseThrow().isActive()).isFalse();
+
+		restTestClient.delete()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isBadRequest();
+
+		restTestClient.put()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("name", "Must be rejected"))
+				.exchange()
+				.expectStatus().isBadRequest();
+	}
+
 	private HttpHeaders authenticatedHeaders(String email, String password) {
 		TokenResponse response = restTestClient.post()
 				.uri("/api/auth/login")

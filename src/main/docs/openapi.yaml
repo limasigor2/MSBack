@@ -526,6 +526,80 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
+  /api/employees/lookup:
+    get:
+      tags: [Employees]
+      summary: Busca funcionários ativos para associação em equipe
+      operationId: lookupActiveEmployees
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Nome, e-mail ou telefone a pesquisar
+      responses:
+        "200":
+          description: Funcionários ativos com campos permitidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmployeeLookupResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/teams:
+    get:
+      tags: [Teams]
+      summary: Lista somente as equipes associadas ao gestor
+      operationId: listManagerTeams
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Resumo das equipes associadas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Teams]
+      summary: Cria uma equipe associada ao gestor autenticado
+      operationId: createManagerTeam
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManagerTeamCreateRequest"
+      responses:
+        "201":
+          description: Equipe criada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
   /api/teams/{id}:
     parameters:
       - $ref: "#/components/parameters/TeamId"
@@ -544,6 +618,136 @@ paths:
                 oneOf:
                   - $ref: "#/components/schemas/TeamResponse"
                   - $ref: "#/components/schemas/TeamSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Teams]
+      summary: Renomeia uma equipe gerenciada pelo gestor
+      operationId: renameManagerTeam
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamRenameRequest"
+      responses:
+        "200":
+          description: Equipe renomeada
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Teams]
+      summary: Exclui logicamente uma equipe gerenciada pelo gestor
+      operationId: deleteManagerTeam
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Equipe excluída logicamente
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/teams/{id}/employees/{personId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+      - $ref: "#/components/parameters/MemberPersonId"
+    post:
+      tags: [Teams]
+      summary: Associa um funcionário ativo a uma equipe gerenciada
+      operationId: addManagerTeamEmployee
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Associação criada ou já existente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Teams]
+      summary: Remove um funcionário de uma equipe gerenciada
+      operationId: removeManagerTeamEmployee
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Associação removida
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/teams/{id}/managers/{personId}:
+    parameters:
+      - $ref: "#/components/parameters/TeamId"
+      - $ref: "#/components/parameters/MemberPersonId"
+    post:
+      tags: [Teams]
+      summary: Associa um gestor ativo a uma equipe gerenciada
+      operationId: addManagerTeamManager
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Associação criada ou já existente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Teams]
+      summary: Remove um gestor de uma equipe gerenciada
+      operationId: removeManagerTeamManager
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Associação removida
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -687,6 +891,38 @@ components:
         - ADMIN
         - EMPLOYEE
         - MANAGER
+
+    EmployeeLookupResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - email
+        - phone
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+
+    ManagerTeamCreateRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          pattern: '.*\S.*'
+          example: Plataforma
 
     TeamCreateRequest:
       type: object
