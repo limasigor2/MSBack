@@ -54,3 +54,14 @@ A sessão expira em 900 s (`TokenService.java:18`). Na expiração, ou em uma re
 ## Review
 
 Nível `medium`, um revisor independente. Um achado confirmado e corrigido: uma saída tentada durante o salvamento deixava o diálogo citando uma referência inexistente. Nenhum achado rejeitado.
+
+## Code Review
+
+### 2026-12-30
+
+**Code review complete.** 0 `decision-needed`, 0 `patch`, 0 `defer`, 1 rejected.
+
+Medium review, code change / sharded 8 files. Review root: active tree (not cleanroom).
+
+Rejected:
+- [back/src/test/java/com/ntr/MSForm/FormApiIntegrationTests.java:173] Shared-pool two-party barrier — Refuted: the targeted test passed normally and with `-XX:ActiveProcessorCount=1`, so the claimed barrier failure did not reproduce on Java 21.
