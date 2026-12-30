@@ -8,6 +8,7 @@ import com.ntr.MSForm.teams.TeamAccessException;
 import com.ntr.MSForm.teams.TeamValidationException;
 import com.ntr.MSForm.forms.FormAccessException;
 import com.ntr.MSForm.forms.FormInactiveException;
+import com.ntr.MSForm.forms.FormNotFoundException;
 import com.ntr.MSForm.forms.FormPreconditionException;
 import com.ntr.MSForm.forms.FormValidationException;
 import com.ntr.MSForm.forms.FormMissingPreconditionException;
@@ -54,6 +55,11 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(FormAccessException.class)
 	public ResponseEntity<ApiError> forbiddenForm(FormAccessException exception) {
 		return error(HttpStatus.FORBIDDEN, "forbidden", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormNotFoundException.class)
+	public ResponseEntity<ApiError> formNotFound(FormNotFoundException exception) {
+		return error(HttpStatus.NOT_FOUND, "not_found", exception.getMessage());
 	}
 
 	@ExceptionHandler(FormInactiveException.class)

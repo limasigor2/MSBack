@@ -1,0 +1,36 @@
+## Parked: CAP-5 — E05, comunicação ao cliente não necessária agora; retomar somente se priorizada.
+
+[[epic]]
+id = 1
+slug = "epic-cadastro-formularios"
+title = "Cadastro de formulários"
+description = "Gerentes e administração criam e pré-visualizam formulários associados às equipes que podem gerenciar. A publicação explícita e o versionamento disponibilizam versões aprovadas aos técnicos em etapa posterior."
+covers = ["CAP-1"]
+okrs = ["OKR-1"]
+
+[[epic]]
+id = 2
+slug = "epic-disponibilizacao-e-recebimento"
+title = "Disponibilização e recebimento"
+description = "O backend disponibiliza versões publicadas somente aos técnicos autorizados e recebe respostas vinculadas ao formulário e à versão preenchida. Cada preenchimento tem UUID e data, e o reenvio do mesmo preenchimento não cria duplicata."
+covers = ["CAP-2"]
+okrs = ["OKR-1"]
+after = [{ epic = 1, needs = "versões publicadas de formulários" }]
+
+[[epic]]
+id = 3
+slug = "epic-consulta-de-respostas"
+title = "Consulta de respostas"
+description = "Gerentes consultam respostas das equipes que gerenciam e a administração consulta respostas de todas as equipes. A visualização mostra data do preenchimento, perguntas, respostas e imagens."
+covers = ["CAP-3"]
+okrs = ["OKR-1"]
+after = [{ epic = 2, needs = "respostas recebidas e armazenadas" }]
+
+[[epic]]
+id = 4
+slug = "epic-aplicativo-de-campo"
+title = "Aplicativo de campo"
+description = "Técnicos baixam formulários, preenchem sem conexão e sincronizam respostas quando a conexão retorna ou sob solicitação. O aplicativo mantém preenchimentos pendentes e recusados disponíveis para conclusão e reenvio, respeitando as regras de acesso."
+covers = ["CAP-4"]
+okrs = ["OKR-1"]
+after = [{ epic = 2, needs = "API de download de formulários e recebimento de respostas" }]

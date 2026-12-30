@@ -4,6 +4,7 @@ import {
   saveDraft,
   FormError,
   type FormDocument,
+  type FormDraft,
   type FormQuestion,
   type FormSection,
   type QuestionType,
@@ -87,6 +88,81 @@ function moveItem<T>(items: T[], from: number, to: number) {
   return copy
 }
 
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalize)
+  if (value !== null && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, item]) => [key, canonicalize(item)]),
+    )
+  }
+  return value
+}
+
+function sameDocument(left: FormDocument, right: FormDocument) {
+  return JSON.stringify(canonicalize(left)) === JSON.stringify(canonicalize(right))
+}
+
+function isUnconfirmedSaveError(error: unknown) {
+  return error instanceof FormError && (error.status === undefined || error.status >= 500)
+}
+
+type DraftSaveOutcome =
+  | { type: 'saved'; etag: string }
+  | { type: 'conflict'; draft: FormDraft; etag: string }
+  | { type: 'conflict-unavailable'; error: unknown }
+
+function ConflictDocumentView({ label, document }: { label: string; document: FormDocument }) {
+  return (
+    <details className="form-conflict-reference">
+      <summary>{label}</summary>
+      <p><strong>Título:</strong> {document.title || 'Sem título'}</p>
+      <p><strong>Descrição:</strong> {document.description || 'Sem descrição'}</p>
+      <ol>
+        {document.sections.map((section) => (
+          <li key={section.id}>
+            <strong>{section.title || 'Seção sem título'}</strong>
+            <ul>
+              {section.questions.map((question) => (
+                <li key={question.id}>
+                  <p>{question.prompt || 'Pergunta sem enunciado'}</p>
+                  <p>Tipo: {question.type}; {question.required ? 'obrigatória' : 'opcional'}</p>
+                  {question.options.length > 0 && (
+                    <ul>{question.options.map((option) => <li key={option.id}>{option.label || 'Alternativa sem texto'}</li>)}</ul>
+                  )}
+                  {question.scaleLabels.length > 0 && (
+                    <ol>{question.scaleLabels.map((label, index) => <li key={index}>{label}</li>)}</ol>
+                  )}
+                  {question.promptImage && (
+                    <>
+                      <p>Imagem do enunciado: {question.promptImage.mediaType}</p>
+                      <img
+                        className="form-preview-image"
+                        src={`data:${question.promptImage.mediaType};base64,${question.promptImage.dataBase64}`}
+                        alt="Imagem local do enunciado"
+                      />
+                    </>
+                  )}
+                  {question.answerImage && (
+                    <>
+                      <p>Imagem da resposta: {question.answerImage.mediaType}</p>
+                      <img
+                        className="form-preview-image"
+                        src={`data:${question.answerImage.mediaType};base64,${question.answerImage.dataBase64}`}
+                        alt="Imagem local da resposta"
+                      />
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ol>
+    </details>
+  )
+}
+
 function FormEditor({
   teamId,
   teamName,
@@ -98,6 +174,7 @@ function FormEditor({
   const [formId] = useState(() => existingFormId ?? crypto.randomUUID())
   const [initialDocument] = useState<FormDocument>(() => createDocument())
   const [document, setDocument] = useState<FormDocument>(initialDocument)
+  const documentRef = useRef(initialDocument)
   const [etag, setEtag] = useState<string | null>(null)
   const [savedDocument, setSavedDocument] = useState<FormDocument | null>(null)
   const [loading, setLoading] = useState(Boolean(existingFormId))
@@ -109,23 +186,45 @@ function FormEditor({
   const [activeSection, setActiveSection] = useState(0)
   const [activeQuestion, setActiveQuestion] = useState(0)
   const [exitDialog, setExitDialog] = useState(false)
+  const [conflictReference, setConflictReference] = useState<FormDocument | null>(null)
+  const conflictReferenceRef = useRef<FormDocument | null>(null)
+  const [reappliedReference, setReappliedReference] = useState<FormDocument | null>(null)
+  const [conflictLoading, setConflictLoading] = useState(false)
+  const [conflictLoadError, setConflictLoadError] = useState('')
   const savingRef = useRef(false)
+  const sessionInvalid = useRef(onSessionInvalid)
 
   const dirty = savedDocument
     ? JSON.stringify(document) !== JSON.stringify(savedDocument)
     : JSON.stringify(document) !== JSON.stringify(initialDocument)
+
+  function setWorkingDocument(next: FormDocument) {
+    documentRef.current = next
+    setDocument(next)
+  }
+
+  function setConflictReferenceValue(next: FormDocument | null) {
+    conflictReferenceRef.current = next
+    setConflictReference(next)
+  }
+
+  useEffect(() => {
+    sessionInvalid.current = onSessionInvalid
+  })
 
   useEffect(() => {
     if (!existingFormId) return
     const controller = new AbortController()
     getDraft(teamId, existingFormId, accessToken, controller.signal)
       .then(({ draft, etag: loadedEtag }) => {
-        setDocument(normalizeDocument(draft.document))
-        setSavedDocument(draft.document)
+        const loadedDocument = normalizeDocument(draft.document)
+        setWorkingDocument(loadedDocument)
+        setSavedDocument(loadedDocument)
         setEtag(loadedEtag)
       })
       .catch((error) => {
         if (controller.signal.aborted) return
+        if (error instanceof FormError && error.status === 401) sessionInvalid.current()
         setLoadingError(error instanceof FormError ? error.message : 'Não foi possível carregar o rascunho.')
       })
       .finally(() => setLoading(false))
@@ -133,7 +232,7 @@ function FormEditor({
   }, [existingFormId, teamId, accessToken])
 
   function updateDocument(next: FormDocument) {
-    setDocument(next)
+    setWorkingDocument(next)
     setSaved(false)
     setSaveError('')
   }
@@ -174,26 +273,133 @@ function FormEditor({
     setActiveSection(Math.max(0, Math.min(index, sections.length - 1)))
   }
 
-  async function handleSave() {
-    if (savingRef.current) return
+  async function saveSnapshot(snapshot: FormDocument): Promise<DraftSaveOutcome> {
+    const precondition = existingFormId || etag
+      ? { type: 'update' as const, etag: etag ?? '' }
+      : { type: 'create' as const }
+
+    async function readCurrentDraft(): Promise<DraftSaveOutcome> {
+      const current = await getDraft(teamId, formId, accessToken)
+      return sameDocument(normalizeDocument(current.draft.document), snapshot)
+        ? { type: 'saved', etag: current.etag }
+        : { type: 'conflict', draft: current.draft, etag: current.etag }
+    }
+
+    try {
+      const result = await saveDraft(teamId, formId, snapshot, accessToken, precondition)
+      return { type: 'saved', etag: result.etag }
+    } catch (error) {
+      if (error instanceof FormError && error.status === 412) {
+        try {
+          return await readCurrentDraft()
+        } catch (readError) {
+          return { type: 'conflict-unavailable', error: readError }
+        }
+      }
+      if (!isUnconfirmedSaveError(error)) throw error
+
+      try {
+        return await readCurrentDraft()
+      } catch (readError) {
+        if (precondition.type !== 'create' || !(readError instanceof FormError) || readError.status !== 404) {
+          throw readError
+        }
+      }
+
+      try {
+        const retry = await saveDraft(teamId, formId, snapshot, accessToken, { type: 'create' })
+        return { type: 'saved', etag: retry.etag }
+      } catch (retryError) {
+        if (!(retryError instanceof FormError && retryError.status === 412) && !isUnconfirmedSaveError(retryError)) {
+          throw retryError
+        }
+        try {
+          return await readCurrentDraft()
+        } catch (readError) {
+          return { type: 'conflict-unavailable', error: readError }
+        }
+      }
+    }
+  }
+
+  function applyCurrentDraft(current: { draft: FormDraft; etag: string }) {
+    const latest = normalizeDocument(current.draft.document)
+    setWorkingDocument(latest)
+    setSavedDocument(latest)
+    setEtag(current.etag)
+    setSaved(true)
+  }
+
+  function preserveConflictReference(localDocument: FormDocument) {
+    const original = conflictReferenceRef.current
+    if (!original) {
+      setConflictReferenceValue(localDocument)
+    } else if (!sameDocument(original, localDocument)) {
+      setReappliedReference(localDocument)
+    }
+  }
+
+  function showConflict(current: { draft: FormDraft; etag: string }) {
+    preserveConflictReference(documentRef.current)
+    setConflictLoadError('')
+    setExitDialog(false)
+    applyCurrentDraft(current)
+    setSaveError('O rascunho mudou em outra sessão. A versão mais recente está aberta para edição; compare e reaplique suas alterações locais.')
+  }
+
+  async function retryConflictLoad() {
+    if (conflictLoading) return
+    preserveConflictReference(documentRef.current)
+    setConflictLoading(true)
+    setConflictLoadError('')
+    try {
+      const current = await getDraft(teamId, formId, accessToken)
+      preserveConflictReference(documentRef.current)
+      applyCurrentDraft(current)
+    } catch (error) {
+      if (error instanceof FormError && error.status === 401) sessionInvalid.current()
+      setConflictLoadError(error instanceof FormError ? error.message : 'Não foi possível carregar a versão mais recente.')
+    } finally {
+      setConflictLoading(false)
+    }
+  }
+
+  async function handleSave(exitAfterSave = false) {
+    if (savingRef.current || conflictLoading) return
+    const snapshot = documentRef.current
     savingRef.current = true
     setSaving(true)
     setSaveError('')
     try {
-      const result = existingFormId || etag
-        ? await saveDraft(teamId, formId, document, accessToken, {
-            type: 'update',
-            etag: etag ?? '',
-          })
-        : await saveDraft(teamId, formId, document, accessToken, { type: 'create' })
-      setEtag(result.etag)
-      setSavedDocument(document)
-      setSaved(true)
+      const outcome = await saveSnapshot(snapshot)
+      if (outcome.type === 'conflict') {
+        showConflict(outcome)
+      } else if (outcome.type === 'conflict-unavailable') {
+        preserveConflictReference(documentRef.current)
+        setExitDialog(false)
+        setSaved(false)
+        setConflictLoadError(
+          outcome.error instanceof FormError
+            ? outcome.error.message
+            : 'Não foi possível carregar a versão mais recente.',
+        )
+        if (outcome.error instanceof FormError && outcome.error.status === 401) sessionInvalid.current()
+      } else {
+        setEtag(outcome.etag)
+        setSavedDocument(snapshot)
+        const unchanged = sameDocument(documentRef.current, snapshot)
+        setSaved(unchanged)
+        if (exitAfterSave && unchanged) {
+          setExitDialog(false)
+          onBack()
+        } else if (exitAfterSave) {
+          setExitDialog(true)
+          setSaveError('Há alterações feitas durante o salvamento. Revise-as antes de sair.')
+        }
+      }
     } catch (error) {
-      if (error instanceof FormError && error.status === 401) onSessionInvalid()
-      else if (error instanceof FormError && error.status === 412) {
-        setSaveError('O rascunho mudou em outra sessão. As alterações desta tela foram mantidas.')
-      } else if (error instanceof FormError && error.code === 'team_inactive') {
+      if (error instanceof FormError && error.status === 401) sessionInvalid.current()
+      else if (error instanceof FormError && error.code === 'team_inactive') {
         setSaveError('Este time está inativo. O rascunho não pode ser salvo.')
       } else {
         setSaveError(error instanceof FormError ? error.message : 'Não foi possível salvar.')
@@ -205,18 +411,26 @@ function FormEditor({
   }
 
   function handleBack() {
-    if (dirty) setExitDialog(true)
+    if (dirty || conflictReferenceRef.current) setExitDialog(true)
     else onBack()
+  }
+
+  function discardConflictReference() {
+    if (!window.confirm('Descartar a referência local de recuperação?')) return
+    setConflictReferenceValue(null)
+    setReappliedReference(null)
   }
 
   async function handleImage(
     event: ChangeEvent<HTMLInputElement>,
-    sectionIndex: number,
-    questionIndex: number,
+    sectionId: string,
+    questionId: string,
     field: 'promptImage' | 'answerImage',
   ) {
-    const file = event.target.files?.[0]
+    const input = event.currentTarget
+    const file = input.files?.[0]
     if (!file) return
+    input.value = ''
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
       setSaveError('Use uma imagem JPEG ou PNG.')
       return
@@ -225,30 +439,37 @@ function FormEditor({
       setSaveError('A imagem excede o limite de 1 MiB.')
       return
     }
-    const data = await fileToBase64(file)
-    setDocument((current) => ({
-      ...current,
-      sections: current.sections.map((section, index) =>
-        index === sectionIndex
-          ? {
-              ...section,
-              questions: section.questions.map((question, index) =>
-                index === questionIndex
-                  ? {
-                      ...question,
-                      [field]: {
-                        mediaType: file.type as 'image/jpeg' | 'image/png',
-                        dataBase64: data,
-                      },
-                    }
-                  : question,
-              ),
-            }
-          : section,
-      ),
-    }))
-    setSaved(false)
-    setSaveError('')
+    try {
+      const data = await fileToBase64(file)
+      const current = documentRef.current
+      if (!current.sections.some((section) =>
+        section.id === sectionId && section.questions.some((question) => question.id === questionId),
+      )) return
+      const next = {
+        ...current,
+        sections: current.sections.map((section) =>
+          section.id === sectionId
+            ? {
+                ...section,
+                questions: section.questions.map((question) =>
+                  question.id === questionId
+                    ? {
+                        ...question,
+                        [field]: {
+                          mediaType: file.type as 'image/jpeg' | 'image/png',
+                          dataBase64: data,
+                        },
+                      }
+                    : question,
+                ),
+              }
+            : section,
+        ),
+      }
+      updateDocument(next)
+    } catch {
+      setSaveError('Não foi possível ler a imagem selecionada.')
+    }
   }
 
   if (loading) return <p className="form-editor-state">Carregando rascunho...</p>
@@ -332,22 +553,48 @@ function FormEditor({
       <header className="form-editor-header">
         <div>
           <button type="button" className="form-back" onClick={handleBack}>← {teamName}</button>
-          <p className="form-kicker">RAScunho {saved ? '· salvo' : '· alterações pendentes'}</p>
+          <p className="form-kicker">Rascunho {saved && !dirty ? '· salvo' : '· alterações pendentes'}</p>
         </div>
         <div className="form-editor-actions">
           <button type="button" className="form-button form-button--secondary" onClick={() => setPreview(true)}>
             Pré-visualizar
           </button>
-          <button type="button" className="form-button" onClick={handleSave} disabled={saving}>
+          <button type="button" className="form-button" onClick={() => { void handleSave() }} disabled={saving}>
             {saving ? 'Salvando...' : 'Salvar rascunho'}
           </button>
         </div>
       </header>
 
-      {(saveError || saved) && (
+      {(saveError || (saved && !dirty)) && (
         <p className={saveError ? 'form-notice form-notice--error' : 'form-notice'} role="status">
           {saveError || 'Rascunho salvo.'}
         </p>
+      )}
+
+      {conflictReference && (
+        <section className="form-conflict" aria-labelledby="conflict-title">
+          <h2 id="conflict-title">O rascunho mudou em outra sessão</h2>
+          <p>
+            A versão salva mais recente está aberta para edição abaixo. Compare-a com seu trabalho local
+            e reaplique manualmente as alterações desejadas antes de salvar.
+          </p>
+          {conflictLoading && <p role="status">Carregando a versão mais recente...</p>}
+          {conflictLoadError && (
+            <div role="alert">
+              <p>{conflictLoadError}</p>
+              <button type="button" className="form-button form-button--secondary" onClick={retryConflictLoad} disabled={conflictLoading}>
+                Tentar carregar a versão atual
+              </button>
+            </div>
+          )}
+          <ConflictDocumentView label="Sua versão local original" document={conflictReference} />
+          {reappliedReference && (
+            <ConflictDocumentView label="Seu trabalho reaplicado mais recente" document={reappliedReference} />
+          )}
+          <button type="button" className="form-button form-button--danger" onClick={discardConflictReference}>
+            Descartar referência local
+          </button>
+        </section>
       )}
 
       <div className="form-editor-layout">
@@ -482,8 +729,8 @@ function FormEditor({
 
                 {question.type === 'IMAGE' && (
                   <div className="form-image-fields">
-                    <label>Imagem no enunciado<input type="file" accept="image/jpeg,image/png" onChange={(event) => handleImage(event, activeSection, questionIndex, 'promptImage')} /></label>
-                    <label>Imagem da resposta<input type="file" accept="image/jpeg,image/png" onChange={(event) => handleImage(event, activeSection, questionIndex, 'answerImage')} /></label>
+                    <label>Imagem no enunciado<input type="file" accept="image/jpeg,image/png" onChange={(event) => handleImage(event, section.id, question.id, 'promptImage')} /></label>
+                    <label>Imagem da resposta<input type="file" accept="image/jpeg,image/png" onChange={(event) => handleImage(event, section.id, question.id, 'answerImage')} /></label>
                   </div>
                 )}
               </article>
@@ -500,32 +747,23 @@ function FormEditor({
         <div className="form-dialog-backdrop" role="presentation">
           <section className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title">
             <h2 id="exit-title">Há alterações não salvas</h2>
-            <p>Salve, descarte ou continue editando.</p>
+            <p>
+              {conflictReference
+                ? 'Salve suas alterações, descarte o trabalho local e a referência, ou continue editando.'
+                : 'Salve, descarte as alterações ou continue editando.'}
+            </p>
             <div>
-              <button type="button" className="form-button" onClick={async () => {
-                if (savingRef.current) return
-                savingRef.current = true
-                setSaving(true)
-                setSaveError('')
-                try {
-                  const result = existingFormId || etag
-                    ? await saveDraft(teamId, formId, document, accessToken, { type: 'update', etag: etag ?? '' })
-                    : await saveDraft(teamId, formId, document, accessToken, { type: 'create' })
-                  setEtag(result.etag)
-                  setSavedDocument(document)
-                  setSaved(true)
-                  setExitDialog(false)
-                  onBack()
-                } catch (error) {
-                  if (error instanceof FormError && error.status === 401) onSessionInvalid()
-                  else setSaveError(error instanceof FormError ? error.message : 'Não foi possível salvar.')
-                } finally {
-                  savingRef.current = false
-                  setSaving(false)
-                }
-              }}>Salvar rascunho</button>
-              <button type="button" className="form-button form-button--danger" onClick={onBack}>Descartar</button>
-              <button type="button" className="form-button form-button--secondary" onClick={() => setExitDialog(false)}>Continuar editando</button>
+              {dirty && (
+                <button type="button" className="form-button" onClick={() => handleSave(true)} disabled={saving || conflictLoading}>
+                  Salvar e sair
+                </button>
+              )}
+              <button type="button" className="form-button form-button--danger" onClick={onBack} disabled={saving}>
+                {conflictReference ? 'Descartar trabalho e referência e sair' : 'Descartar alterações e sair'}
+              </button>
+              <button type="button" className="form-button form-button--secondary" onClick={() => setExitDialog(false)} disabled={saving}>
+                Continuar editando
+              </button>
             </div>
           </section>
         </div>

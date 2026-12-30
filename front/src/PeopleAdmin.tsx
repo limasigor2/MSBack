@@ -25,13 +25,19 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
   const [teams, setTeams] = useState<TeamSummary[] | null>(null)
   const [teamsError, setTeamsError] = useState('')
   const [selectedTeam, setSelectedTeam] = useState<TeamSummary | null>(null)
+  const sessionInvalid = useRef(onSessionInvalid)
+  const accessDenied = useRef(onAccessDenied)
 
   useEffect(() => () => request.current?.abort(), [])
 
   useEffect(() => {
+    sessionInvalid.current = onSessionInvalid
+    accessDenied.current = onAccessDenied
+  })
+
+  useEffect(() => {
     if (section !== 'teams') return
     const controller = new AbortController()
-    setTeamsError('')
     fetch('/api/admin/teams', {
       headers: {
         Accept: 'application/json',
@@ -40,6 +46,14 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (response.status === 401) {
+          sessionInvalid.current()
+          return
+        }
+        if (response.status === 403) {
+          accessDenied.current()
+          return
+        }
         if (!response.ok) throw new Error('Não foi possível carregar as equipes.')
         setTeams(await response.json() as TeamSummary[])
       })
@@ -84,11 +98,11 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
     } catch (error) {
       if (controller.signal.aborted) return
       if (error instanceof PersonError && error.status === 401) {
-        onSessionInvalid()
+        sessionInvalid.current()
         return
       }
       if (error instanceof PersonError && error.status === 403) {
-        onAccessDenied()
+        accessDenied.current()
         return
       }
       setMessageType('error')
@@ -130,7 +144,10 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
             </svg>
             Pessoas
           </button>
-          <button type="button" className={section === 'teams' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => setSection('teams')}>
+          <button type="button" className={section === 'teams' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => {
+            setTeamsError('')
+            setSection('teams')
+          }}>
             Times
           </button>
         </aside>

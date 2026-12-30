@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MS Form — Wireframe interativo do cadastro</title>
+  <style>
+    /* EXPERIENCE.md: Information Architecture, Component Patterns, State Patterns, Key Flows.
+       DESIGN.md: Colors, Typography, Layout & Spacing, Shapes. */
+    :root {
+      font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif;
+      color: #3d4956;
+      background: #f8f8f8;
+      --blue: #1d8dc1;
+      --blue-deep: #1f6f90;
+      --yellow: #f0ce3d;
+      --ink: #3d4956;
+      --muted: #636f7c;
+      --line: #eaeaea;
+      --surface: #fff;
+      --error: #a04336;
+      --success: #247248;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; min-height: 100vh; margin: 0; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .58; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .link-button { padding: 0; border: 0; color: var(--blue-deep); background: transparent; font-weight: 700; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 3px solid var(--blue-deep); outline-offset: 2px; box-shadow: 0 0 0 5px var(--yellow);
+    }
+    .appbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      min-height: 64px; padding: 0 28px; color: white;
+      background: linear-gradient(110deg, var(--blue), var(--blue-deep));
+    }
+    .brand { display: flex; align-items: baseline; gap: 7px; color: white; font-size: 20px; font-weight: 750; }
+    .brand-dot { color: var(--yellow); }
+    .account { display: flex; align-items: center; gap: 12px; font-size: 12px; }
+    .account select { max-width: 168px; min-height: 38px; padding: 0 8px; border: 1px solid #ffffff80; border-radius: 6px; color: white; background: #1f6f90; }
+    .account option { color: var(--ink); background: white; }
+    .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: calc(100vh - 64px); }
+    .sidebar { padding: 24px 14px; border-right: 1px solid #e1eaef; background: white; }
+    .nav-label { margin: 0 10px 10px; color: #71818b; font-size: 10px; font-weight: 750; letter-spacing: .1em; }
+    .nav-button {
+      display: flex; align-items: center; width: 100%; min-height: 44px; margin-bottom: 4px; padding: 0 12px;
+      border: 0; border-radius: 8px; color: var(--muted); background: transparent; text-align: left;
+    }
+    .nav-button.active { color: var(--blue-deep); background: #eaf5f9; font-weight: 700; }
+    main { min-width: 0; padding: 32px clamp(20px, 4vw, 56px) 56px; }
+    .content { width: min(100%, 1120px); margin: 0 auto; }
+    .crumb { margin: 0 0 8px; color: var(--blue-deep); font-size: 11px; font-weight: 700; }
+    h1 { margin: 0 0 7px; color: #183b52; font-size: clamp(24px, 3vw, 32px); line-height: 1.2; }
+    h2 { margin: 0; color: #23465a; font-size: 18px; }
+    h3 { margin: 0; color: #23465a; font-size: 15px; }
+    p { margin: 0; }
+    .subhead { margin-bottom: 24px; color: var(--muted); }
+    .card { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 6px 20px rgb(22 61 82 / 5%); }
+    .team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; margin-top: 20px; }
+    .team-card { display: grid; gap: 8px; min-height: 116px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: white; text-align: left; }
+    .team-card:hover { border-color: var(--blue); background: #f5fbfd; }
+    .team-card strong { color: #23465a; font-size: 15px; }
+    .team-card span, .muted { color: var(--muted); font-size: 12px; }
+    .form-entry-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 20px; padding: 18px; }
+    .form-entry-card .subhead { margin: 8px 0 0; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 20px 0 14px; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      min-height: 44px; padding: 0 16px; border: 1px solid var(--blue-deep);
+      border-radius: 8px; color: white; background: var(--blue-deep); font-size: 13px; font-weight: 700;
+    }
+    .button:hover { background: #185b76; }
+    .button.secondary { color: var(--blue-deep); background: white; }
+    .button.secondary:hover { background: #eef7fa; }
+    .button.danger { border-color: #b35346; color: #a04336; background: white; }
+    .button.small { min-height: 36px; padding: 0 11px; font-size: 12px; }
+    .form-list { overflow: hidden; }
+    .form-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .form-row:last-child { border-bottom: 0; }
+    .form-row strong { display: block; margin-bottom: 3px; color: #23465a; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; color: #53636c; background: #f1f3f4; font-size: 11px; white-space: nowrap; }
+    .status.unsaved { color: #5a4b13; background: #fff8d8; }
+    .notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #d5e8ef; border-radius: 8px; color: #284f61; background: #eef8fb; font-size: 13px; }
+    .notice.error { border-color: #e7c7c2; color: var(--error); background: #fff4f2; }
+    .notice.warning { border-color: #e7d994; color: #5a4b13; background: #fff9dc; }
+    .notice[hidden], [hidden] { display: none !important; }
+    .empty { padding: 30px 20px; text-align: center; }
+    .empty h2 { margin-bottom: 8px; }
+    .empty p { margin-bottom: 16px; color: var(--muted); }
+    .builder-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    .builder-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+    .save-state { align-self: center; min-height: 20px; color: var(--muted); font-size: 12px; }
+    .builder { display: grid; grid-template-columns: 235px minmax(0, 1fr); align-items: start; gap: 18px; }
+    .section-index { padding: 16px 12px; }
+    .section-index-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 4px 10px; }
+    .section-index-head h2 { font-size: 13px; }
+    .section-list { display: grid; gap: 4px; }
+    .section-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      min-width: 0; min-height: 42px; padding: 5px 8px; border: 0; border-radius: 6px;
+      color: var(--muted); background: white; text-align: left;
+    }
+    .section-item > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .section-item.active { color: #155e7c; background: #eaf5f9; font-weight: 700; }
+    .section-item small { color: inherit; }
+    .section-controls { display: flex; flex: 0 0 auto; gap: 1px; }
+    .icon-button {
+      display: inline-grid; place-items: center; width: 34px; min-height: 34px;
+      border: 1px solid var(--line); border-radius: 6px; color: var(--blue-deep); background: white;
+    }
+    .icon-button:hover { background: #eef7fa; }
+    .section-list .icon-button { width: 26px; min-height: 26px; font-size: 11px; }
+    .section-picker { display: none; width: 100%; min-height: 44px; margin-bottom: 12px; padding: 0 10px; border: 1px solid #cbd6db; border-radius: 7px; background: white; }
+    .editor-column { min-width: 0; }
+    .form-meta { padding: 20px; border-top: 5px solid var(--blue); }
+    .field { display: grid; gap: 6px; margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    label { color: #27495d; font-size: 12px; font-weight: 700; }
+    input[type="text"], textarea, select.question-type, input.option-input, input.scale-input {
+      width: 100%; min-height: 42px; padding: 9px 10px; border: 1px solid #d6e0e4;
+      border-radius: 10px; color: var(--ink); background: white;
+    }
+    textarea { min-height: 66px; resize: vertical; }
+    .section-editor { margin-top: 12px; padding: 18px; }
+    .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .question-card { margin-top: 12px; padding: 16px; border-left: 4px solid var(--blue); }
+    .question-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 14px; }
+    .question-heading strong { color: #23465a; }
+    .question-actions { display: flex; align-items: center; gap: 4px; }
+    .question-actions .icon-button { width: 32px; min-height: 32px; }
+    .question-grid { display: grid; grid-template-columns: minmax(150px, .7fr) minmax(0, 1.3fr); gap: 12px; }
+    .options-list { display: grid; gap: 7px; }
+    .option-row { display: flex; align-items: center; gap: 8px; }
+    .option-mark { flex: 0 0 16px; width: 16px; height: 16px; border: 1px solid #8e9ba2; border-radius: 50%; }
+    .option-mark.square { border-radius: 3px; }
+    .option-row input { flex: 1; min-width: 0; }
+    .option-row button { flex: 0 0 32px; }
+    .add-option, .add-prompt-image { justify-self: start; min-height: 36px; padding: 0 8px; border: 0; color: var(--blue-deep); background: transparent; font-size: 12px; font-weight: 700; }
+    .required-toggle { display: flex; align-items: center; gap: 8px; margin-top: 13px; color: var(--muted); font-size: 12px; }
+    .required-toggle input { width: 17px; height: 17px; accent-color: var(--blue-deep); }
+    .add-question { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+    .add-question select { flex: 1 1 220px; min-height: 44px; }
+    .scale-labels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+    .scale-labels input { min-width: 0; }
+    .scale-preview { display: flex; justify-content: space-between; margin: 8px 0; color: #77838a; font-size: 11px; }
+    .image-slot { display: grid; min-height: 70px; place-items: center; border: 1px dashed #9ab2bc; border-radius: 6px; color: var(--muted); background: #f8fbfc; font-size: 12px; }
+    .preview-paper { width: min(100%, 760px); margin: 0 auto; padding: 22px; border-top: 6px solid var(--blue); }
+    .preview-section { margin: 22px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--blue-deep); font-weight: 700; }
+    .preview-question { margin: 14px 0; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .preview-question h3 { margin-bottom: 10px; font-size: 14px; }
+    .preview-answer { min-height: 36px; border-bottom: 1px solid #cbd4d8; color: #98a2a7; font-size: 12px; }
+    .dialog-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgb(18 38 49 / 45%); }
+    .dialog { width: min(100%, 450px); padding: 22px; border-radius: 16px; background: white; box-shadow: 0 20px 60px rgb(0 0 0 / 20%); }
+    .dialog h2 { margin-bottom: 8px; }
+    .dialog p { color: var(--muted); }
+    .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 22px; }
+    .prototype-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 18px; padding: 10px; border: 1px dashed #becbd0; border-radius: 8px; background: #fff; }
+    .prototype-controls label { margin-right: 4px; color: var(--muted); font-size: 11px; }
+    .prototype-controls select { min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: white; font-size: 11px; }
+    @media (max-width: 850px) {
+      .shell { grid-template-columns: 1fr; }
+      .sidebar { display: flex; align-items: center; gap: 6px; padding: 8px 14px; border-right: 0; border-bottom: 1px solid #e1eaef; }
+      .nav-label { display: none; }
+      .nav-button { width: auto; margin: 0; }
+      main { padding: 24px 18px 44px; }
+      .builder { grid-template-columns: minmax(0, 1fr); }
+      .section-index { padding: 12px; }
+      .section-list { display: none; }
+      .section-picker { display: block; }
+    }
+    @media (max-width: 560px) {
+      .appbar { min-height: 58px; padding: 0 14px; }
+      .account { gap: 6px; }
+      .account .person-label { display: none; }
+      .form-entry-card { align-items: stretch; flex-direction: column; }
+      .account select { max-width: 142px; }
+      main { padding: 20px 12px 36px; }
+      .builder-head { display: grid; }
+      .builder-actions { justify-content: flex-start; }
+      .question-grid { grid-template-columns: 1fr; }
+      .section-heading { align-items: flex-start; }
+      .form-row { align-items: flex-start; }
+      .preview-paper { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="brand"><span>MS<span class="brand-dot">.</span></span> Form</div>
+    <div class="account">
+      <span class="person-label">Sessão de demonstração</span>
+      <label class="sr-only" for="state-switch">Estado de demonstração</label>
+      <select id="state-switch" aria-label="Estado de demonstração">
+        <option value="normal">Estado: normal</option>
+        <option value="loading">Estado: carregando</option>
+        <option value="no-teams">Estado: nenhuma equipe</option>
+        <option value="empty">Estado: sem formulários</option>
+        <option value="load-error">Estado: falha ao carregar</option>
+        <option value="save-error">Estado: falha ao salvar</option>
+        <option value="offline">Estado: sem conexão</option>
+        <option value="denied">Estado: acesso negado</option>
+      </select>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Navegação principal">
+      <p class="nav-label">GESTÃO</p>
+      <button class="nav-button" type="button" data-view="teams">Meus times</button>
+    </aside>
+    <main>
+      <div class="content">
+        <div id="state-notice" class="notice" role="status" aria-live="polite" hidden></div>
+        <section id="teams-view" class="view">
+          <p class="crumb">GESTÃO / TIMES</p>
+          <h1>Meus times</h1>
+          <p class="subhead">Escolha a equipe para ver e criar formulários dentro do seu escopo de acesso.</p>
+          <div class="team-grid" id="team-grid">
+            <button class="team-card" type="button" data-team="Manutenção eólica">
+              <strong>Manutenção eólica</strong><span>1 formulário</span>
+            </button>
+            <button class="team-card" type="button" data-team="Instalação elétrica">
+              <strong>Instalação elétrica</strong><span>0 formulários</span>
+            </button>
+          </div>
+          <div id="teams-empty" class="card empty" hidden>
+            <h2>Nenhuma equipe disponível</h2>
+            <p>Você não tem uma equipe disponível para criar ou consultar formulários.</p>
+          </div>
+        </section>
+        <section id="team-detail-view" class="view" hidden>
+          <p class="crumb"><button class="link-button" id="back-to-teams" type="button">Meus times</button> / Detalhes da equipe</p>
+          <div class="actions">
+            <div><h1 id="team-detail-name">Manutenção eólica</h1><p class="subhead">Detalhes da equipe</p></div>
+          </div>
+          <section class="card form-entry-card" aria-labelledby="team-forms-title">
+            <div>
+              <h2 id="team-forms-title">Formulários</h2>
+              <p class="subhead" id="team-form-count">1 formulário nesta equipe</p>
+            </div>
+            <button class="button" id="team-open-forms" type="button">Ver formulários</button>
+          </section>
+        </section>
+        <section id="forms-view" class="view" hidden>
+          <p class="crumb"><button class="link-button" id="back-to-team-detail" type="button">Equipe</button> / <span id="team-breadcrumb">Manutenção eólica</span> / Formulários</p>
+          <div class="actions">
+            <div><h1 id="forms-title">Formulários</h1><p class="subhead" id="team-name"></p></div>
+            <button class="button" id="new-form" type="button">+ Novo formulário</button>
+          </div>
+          <div id="forms-empty" class="card empty" hidden>
+            <h2>Nenhum formulário nesta equipe</h2>
+            <p>Crie um formulário para começar a organizar as perguntas.</p>
+            <button class="button" type="button" id="empty-new-form">Criar formulário</button>
+          </div>
+          <div id="forms-list" class="card form-list">
+            <div class="form-row">
+              <div><strong>Inspeção de equipamento</strong><span class="status">Rascunho</span></div>
+              <button class="button secondary small" type="button" id="open-existing">Abrir rascunho</button>
+            </div>
+          </div>
+        </section>
+        <section id="editor-view" class="view" hidden>
+          <p class="crumb"><button class="link-button" id="back-to-forms" type="button">Formulários</button> / <span id="editor-team"></span> / Novo formulário</p>
+          <div class="builder-head">
+            <div><h1>Construir formulário</h1><p class="subhead" id="editor-summary">Rascunho novo · Equipe: <span id="editor-team-name"></span></p></div>
+            <div class="builder-actions">
+              <span class="save-state" id="save-state" role="status" aria-live="polite">Alterações não salvas</span>
+              <button class="button" id="save-draft" type="button">Salvar rascunho</button>
+              <button class="button secondary" id="open-preview" type="button">Pré-visualizar</button>
+            </div>
+          </div>
+          <div id="draft-notice" class="notice warning" role="status" hidden></div>
+          <div class="builder">
+            <aside class="card section-index" aria-label="Índice de seções">
+              <div class="section-index-head"><h2>Seções</h2><button class="icon-button" id="add-section-top" type="button" aria-label="Adicionar seção">+</button></div>
+              <div id="section-list" class="section-list"></div>
+              <label class="sr-only" for="section-picker">Seção atual</label>
+              <select id="section-picker" class="section-picker" aria-label="Seção atual"></select>
+            </aside>
+            <div class="editor-column">
+              <section class="card form-meta" aria-label="Dados do formulário">
+                <div class="field"><label for="form-title-input">Título do formulário</label><input id="form-title-input" type="text" value="Inspeção de equipamento"></div>
+                <div class="field"><label for="form-description">Descrição</label><textarea id="form-description" placeholder="Explique o objetivo do formulário"></textarea></div>
+              </section>
+              <section id="active-section" class="card section-editor" aria-label="Seção ativa">
+                <div class="section-heading">
+                  <div class="field" style="flex:1;margin:0"><label for="section-title-input">Título da seção</label><input id="section-title-input" type="text" value="Identificação"></div>
+                  <div class="section-controls">
+                    <button class="icon-button" id="move-section-up" type="button" aria-label="Mover seção para cima">↑</button>
+                    <button class="icon-button" id="move-section-down" type="button" aria-label="Mover seção para baixo">↓</button>
+                    <button class="icon-button" id="remove-section" type="button" aria-label="Excluir seção">×</button>
+                  </div>
+                </div>
+                <div id="question-list"></div>
+                <div class="add-question">
+                  <label class="sr-only" for="question-type-new">Tipo da nova pergunta</label>
+                  <select id="question-type-new">
+                    <option value="short">Texto livre</option>
+                    <option value="single">Escolha única</option>
+                    <option value="multiple">Múltipla escolha</option>
+                    <option value="image">Imagem</option>
+                    <option value="stars">Estrelas (1–5)</option>
+                    <option value="severity">Severidade (1–5)</option>
+                  </select>
+                  <button class="button" id="add-question" type="button">+ Adicionar pergunta</button>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+        <section id="preview-view" class="view" hidden>
+          <p class="crumb">PRÉVIA DO FORMULÁRIO</p>
+          <div class="actions">
+            <div><h1>Pré-visualização</h1><p class="subhead">Como o formulário será apresentado ao técnico.</p></div>
+            <button class="button secondary" id="return-editor" type="button">Voltar ao editor</button>
+          </div>
+          <div id="preview-warning" class="notice warning" role="status"></div>
+          <div class="card preview-paper">
+            <h1 id="preview-title">Inspeção de equipamento</h1>
+            <p class="muted" id="preview-description">Descrição do formulário</p>
+            <div id="preview-content"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div id="exit-dialog" class="dialog-backdrop" hidden>
+    <section class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="exit-title" aria-describedby="exit-copy">
+      <h2 id="exit-title">Há alterações não salvas</h2>
+      <p id="exit-copy">Salve o rascunho antes de sair ou descarte as alterações.</p>
+      <p class="notice error" id="exit-error" role="status" hidden></p>
+      <div class="dialog-actions">
+        <button class="button secondary" id="stay-editing" type="button">Continuar editando</button>
+        <button class="button danger" id="discard-changes" type="button">Descartar</button>
+        <button class="button" id="save-and-leave" type="button">Salvar e sair</button>
+      </div>
+    </section>
+  </div>
+  <script>
+    const views = Object.fromEntries([...document.querySelectorAll('.view')].map((node) => [node.id, node]))
+    const notices = document.getElementById('state-notice')
+    const sectionNames = ['Identificação']
+    const sectionQuestions = [[]]
+    let activeSection = 0
+    let currentTeam = 'Manutenção eólica'
+    let dirty = true
+    let pendingDestination = 'forms'
+    let currentView = 'teams'
+    let isNewForm = true
+    let savedToList = false
+
+    function showView(name) {
+      currentView = name
+      Object.values(views).forEach((view) => { view.hidden = view.id !== `${name}-view` })
+      const activeNav = ['teams', 'team-detail', 'forms', 'editor', 'preview'].includes(name) ? 'teams' : name
+      document.querySelectorAll('.nav-button').forEach((button) => {
+        button.classList.toggle('active', button.dataset.view === activeNav)
+      })
+    }
+
+    function setDirty(value = true) {
+      dirty = value
+      document.getElementById('save-state').textContent = dirty ? 'Alterações não salvas' : 'Rascunho salvo'
+      document.getElementById('save-state').classList.toggle('status', !dirty)
+      const notice = document.getElementById('draft-notice')
+      notice.hidden = !dirty
+      notice.className = 'notice warning'
+      notice.textContent = dirty ? 'Este rascunho ainda não foi salvo.' : ''
+    }
+
+    function saveActiveQuestions() {
+      sectionQuestions[activeSection] = [...document.querySelectorAll('#question-list .question-card')]
+    }
+
+    function renderSections() {
+      const list = document.getElementById('section-list')
+      const picker = document.getElementById('section-picker')
+      list.replaceChildren()
+      picker.replaceChildren()
+      sectionNames.forEach((name, index) => {
+        const row = document.createElement('div')
+        row.className = 'section-item' + (index === activeSection ? ' active' : '')
+        const select = document.createElement('button')
+        select.className = 'section-item'
+        select.type = 'button'
+        select.textContent = `${index + 1}. ${name || 'Sem título'}`
+        select.setAttribute('aria-current', index === activeSection ? 'step' : 'false')
+        select.addEventListener('click', () => {
+          saveActiveQuestions()
+          activeSection = index
+          renderSections()
+          renderActiveSection()
+        })
+        const controls = document.createElement('span')
+        controls.className = 'section-controls'
+        const up = document.createElement('button')
+        up.className = 'icon-button'; up.type = 'button'; up.textContent = '↑'
+        up.setAttribute('aria-label', `Mover seção ${index + 1} para cima`)
+        up.disabled = index === 0
+        up.addEventListener('click', () => moveSection(index, -1))
+        const down = document.createElement('button')
+        down.className = 'icon-button'; down.type = 'button'; down.textContent = '↓'
+        down.setAttribute('aria-label', `Mover seção ${index + 1} para baixo`)
+        down.disabled = index === sectionNames.length - 1
+        down.addEventListener('click', () => moveSection(index, 1))
+        controls.append(up, down)
+        row.append(select, controls)
+        list.append(row)
+        const option = document.createElement('option')
+        option.value = String(index)
+        option.textContent = `${index + 1}. ${name || 'Sem título'}`
+        option.selected = index === activeSection
+        picker.append(option)
+      })
+      picker.onchange = () => {
+        saveActiveQuestions()
+        activeSection = Number(picker.value)
+        renderSections()
+        renderActiveSection()
+      }
+    }
+
+    function moveSection(index, direction) {
+      saveActiveQuestions()
+      const next = index + direction
+      if (next < 0 || next >= sectionNames.length) return
+      ;[sectionNames[index], sectionNames[next]] = [sectionNames[next], sectionNames[index]]
+      ;[sectionQuestions[index], sectionQuestions[next]] = [sectionQuestions[next], sectionQuestions[index]]
+      activeSection = next
+      setDirty()
+      renderSections()
+      renderActiveSection()
+    }
+
+    function renderTypeFields(type) {
+      if (type === 'single' || type === 'multiple') {
+        const markClass = type === 'multiple' ? 'option-mark square' : 'option-mark'
+        return `<div class="field"><label>Alternativas</label><div class="options-list"><div class="option-row"><i class="${markClass}" aria-hidden="true"></i><input class="option-input" type="text" placeholder="Alternativa 1" aria-label="Alternativa 1"><button class="icon-button remove-option" type="button" aria-label="Remover alternativa 1">×</button></div><div class="option-row"><i class="${markClass}" aria-hidden="true"></i><input class="option-input" type="text" placeholder="Alternativa 2" aria-label="Alternativa 2"><button class="icon-button remove-option" type="button" aria-label="Remover alternativa 2">×</button></div></div><button class="add-option" type="button">+ Adicionar alternativa</button></div>`
+      }
+      if (type === 'image') return `<div class="field"><label>Imagem da resposta</label><div class="image-slot">Uma imagem por resposta · Enunciado também pode incluir imagem</div></div>`
+      if (type === 'stars' || type === 'severity') {
+        const labels = type === 'severity' ? ['Leve', 'Menor', 'Média', 'Maior', 'Extrema'] : ['1', '2', '3', '4', '5']
+        return `<div class="field"><label>Rótulos da escala · 1 a 5</label><div class="scale-preview"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div><div class="scale-labels">${labels.map((label, index) => `<input class="scale-input" type="text" value="${label}" aria-label="Rótulo ${index + 1}">`).join('')}</div></div>`
+      }
+      return `<div class="field"><label>Resposta do técnico</label><div class="image-slot">Texto livre · resposta em uma ou mais linhas</div></div>`
+    }
+
+    function renderQuestion(type = 'single', number = 1) {
+      const card = document.createElement('article')
+      card.className = 'card question-card'
+      const labelByType = { short: 'Texto livre', single: 'Escolha única', multiple: 'Múltipla escolha', image: 'Imagem', stars: 'Estrelas', severity: 'Severidade' }
+      card.innerHTML = `<div class="question-heading"><strong>Pergunta ${number}</strong><div class="question-actions"><button class="icon-button move-question-up" type="button" aria-label="Mover pergunta para cima">↑</button><button class="icon-button move-question-down" type="button" aria-label="Mover pergunta para baixo">↓</button><button class="icon-button remove-question" type="button" aria-label="Remover pergunta">×</button></div></div><div class="question-grid"><div class="field"><label>Tipo de pergunta</label><select class="question-type" aria-label="Tipo de pergunta">${Object.entries(labelByType).map(([key, label]) => `<option value="${key}" ${type === key ? 'selected' : ''}>${label}</option>`).join('')}</select></div><div class="field"><label>Enunciado</label><input type="text" value="" placeholder="Escreva sua pergunta" aria-label="Enunciado da pergunta"><button class="add-prompt-image" type="button">+ Imagem no enunciado</button></div></div><div class="type-fields">${renderTypeFields(type)}</div><label class="required-toggle"><input type="checkbox"> Obrigatória</label>`
+      card.querySelector('.question-type').addEventListener('change', (event) => {
+        card.querySelector('.type-fields').innerHTML = renderTypeFields(event.target.value)
+        card.querySelectorAll('.type-fields input').forEach((input) => input.addEventListener('input', () => setDirty()))
+        attachOptionHandlers(card)
+        setDirty()
+      })
+      card.querySelectorAll('input, textarea, select').forEach((input) => input.addEventListener('input', () => setDirty()))
+      card.querySelector('.add-prompt-image').addEventListener('click', () => {
+        const image = document.createElement('div')
+        image.className = 'image-slot'
+        image.textContent = 'Imagem do enunciado · uma imagem'
+        card.querySelector('.question-grid').after(image)
+        card.querySelector('.add-prompt-image').disabled = true
+        setDirty()
+      })
+      card.querySelector('.remove-question').addEventListener('click', () => { card.remove(); setDirty(); renumberQuestions() })
+      card.querySelector('.move-question-up').addEventListener('click', () => {
+        const previous = card.previousElementSibling
+        if (previous?.classList.contains('question-card')) card.parentElement.insertBefore(card, previous)
+        setDirty(); renumberQuestions()
+      })
+      card.querySelector('.move-question-down').addEventListener('click', () => {
+        const next = card.nextElementSibling
+        if (next?.classList.contains('question-card')) card.parentElement.insertBefore(next, card)
+        setDirty(); renumberQuestions()
+      })
+      attachOptionHandlers(card)
+      return card
+    }
+
+    function attachOptionHandlers(card) {
+      card.querySelectorAll('.add-option:not(.add-prompt-image)').forEach((button) => button.addEventListener('click', () => {
+        const list = card.querySelector('.options-list')
+        const count = list.children.length + 1
+        const multi = card.querySelector('.question-type').value === 'multiple'
+        const row = document.createElement('div')
+        row.className = 'option-row'
+        row.innerHTML = `<i class="${multi ? 'option-mark square' : 'option-mark'}" aria-hidden="true"></i><input class="option-input" type="text" aria-label="Alternativa ${count}" placeholder="Nova alternativa"><button class="icon-button remove-option" type="button" aria-label="Remover alternativa ${count}">×</button>`
+        row.querySelector('input').addEventListener('input', () => setDirty())
+        row.querySelector('button').addEventListener('click', () => { row.remove(); setDirty() })
+        list.append(row); setDirty()
+      }))
+      card.querySelectorAll('.remove-option').forEach((button) => button.addEventListener('click', () => {
+        button.closest('.option-row').remove(); setDirty()
+      }))
+    }
+
+    function renumberQuestions() {
+      document.querySelectorAll('#question-list .question-card').forEach((card, index) => {
+        card.querySelector('.question-heading strong').textContent = `Pergunta ${index + 1}`
+      })
+    }
+
+    function renderActiveSection() {
+      document.getElementById('section-title-input').value = sectionNames[activeSection] || ''
+      document.getElementById('move-section-up').disabled = activeSection === 0
+      document.getElementById('move-section-down').disabled = activeSection === sectionNames.length - 1
+      const questionList = document.getElementById('question-list')
+      questionList.replaceChildren(...(sectionQuestions[activeSection] || []))
+      renumberQuestions()
+    }
+
+    function startEditor(existing = false) {
+      showView('editor')
+      isNewForm = !existing
+      savedToList = false
+      document.getElementById('editor-team').textContent = currentTeam
+      document.getElementById('editor-team-name').textContent = currentTeam
+      sectionNames.splice(0, sectionNames.length, 'Seção 1')
+      sectionQuestions.splice(0, sectionQuestions.length, [renderQuestion('short', 1)])
+      activeSection = 0
+      setDirty(!existing)
+      renderSections()
+      renderActiveSection()
+      document.getElementById('form-title-input').value = existing ? 'Inspeção de equipamento' : ''
+      document.getElementById('form-description').value = ''
+      document.getElementById('question-type-new').value = 'short'
+      document.getElementById('exit-error').hidden = true
+    }
+
+    function openTeamDetail(team) {
+      currentTeam = team
+      document.getElementById('team-detail-name').textContent = team
+      document.getElementById('team-form-count').textContent = team === 'Manutenção eólica'
+        ? '1 formulário nesta equipe'
+        : 'Nenhum formulário nesta equipe'
+      showView('team-detail')
+    }
+
+    function openForms(team = currentTeam) {
+      currentTeam = team
+      document.getElementById('team-breadcrumb').textContent = team
+      document.getElementById('team-name').textContent = `Equipe: ${team}`
+      showView('forms')
+      const empty = document.getElementById('state-switch').value === 'empty' || team === 'Instalação elétrica'
+      document.getElementById('forms-empty').hidden = !empty
+      document.getElementById('forms-list').hidden = empty
+    }
+
+    function openExitDialog(destination) {
+      if (!dirty) { showView(destination); return }
+      pendingDestination = destination
+      document.getElementById('exit-dialog').hidden = false
+      document.getElementById('stay-editing').focus()
+    }
+
+    function openPreview() {
+      saveActiveQuestions()
+      const title = document.getElementById('form-title-input').value.trim()
+      document.getElementById('preview-title').textContent = title || 'Formulário sem título'
+      document.getElementById('preview-description').textContent = document.getElementById('form-description').value || 'Sem descrição'
+      const preview = document.getElementById('preview-content')
+      preview.replaceChildren()
+      let missing = !title
+      sectionNames.forEach((sectionName, sectionIndex) => {
+        const heading = document.createElement('div')
+        heading.className = 'preview-section'
+        heading.textContent = sectionName || `Seção ${sectionIndex + 1}`
+        preview.append(heading)
+        if (!sectionName.trim()) missing = true
+        const questions = sectionQuestions[sectionIndex] || []
+        if (questions.length === 0) missing = true
+        questions.forEach((card) => {
+          const prompt = card.querySelector('input[aria-label="Enunciado da pergunta"]')?.value.trim() || ''
+          const type = card.querySelector('.question-type')?.value || 'short'
+          const required = card.querySelector('.required-toggle input')?.checked
+          const question = document.createElement('article')
+          question.className = 'preview-question'
+          const questionTitle = document.createElement('h3')
+          questionTitle.textContent = prompt || 'Pergunta sem enunciado'
+          if (!prompt) missing = true
+          if (required) {
+            const requiredText = document.createElement('span')
+            requiredText.className = 'muted'
+            requiredText.textContent = ' (obrigatória)'
+            questionTitle.append(requiredText)
+          }
+          question.append(questionTitle)
+          if (type === 'single' || type === 'multiple') {
+            card.querySelectorAll('.option-input').forEach((input) => {
+              const answer = document.createElement('div')
+              answer.className = 'choice'
+              const mark = document.createElement('i')
+              mark.className = type === 'multiple' ? 'option-mark square' : 'option-mark'
+              answer.append(mark, document.createTextNode(input.value || 'Alternativa sem rótulo'))
+              question.append(answer)
+              if (!input.value.trim()) missing = true
+            })
+          } else if (type === 'stars' || type === 'severity') {
+            const scale = document.createElement('div')
+            scale.className = 'scale-preview'
+            card.querySelectorAll('.scale-input').forEach((input, index) => {
+              const label = document.createElement('span')
+              label.textContent = `${index + 1}${input.value ? ` · ${input.value}` : ''}`
+              scale.append(label)
+            })
+            question.append(scale)
+          } else if (type === 'image') {
+            const image = document.createElement('div')
+            image.className = 'image-slot'
+            image.textContent = 'Adicionar uma imagem'
+            question.append(image)
+          } else {
+            const answer = document.createElement('div')
+            answer.className = 'preview-answer'
+            answer.textContent = 'Sua resposta'
+            question.append(answer)
+          }
+          preview.append(question)
+        })
+      })
+      const warning = document.getElementById('preview-warning')
+      warning.hidden = !missing
+      warning.textContent = missing ? 'Prévia disponível. Volte ao editor para completar os campos que faltam; o rascunho não foi publicado.' : ''
+      showView('preview')
+    }
+
+    document.querySelectorAll('.team-card').forEach((button) => button.addEventListener('click', () => openTeamDetail(button.dataset.team)))
+    document.getElementById('new-form').addEventListener('click', () => startEditor())
+    document.getElementById('empty-new-form').addEventListener('click', () => startEditor())
+    document.getElementById('open-existing').addEventListener('click', () => startEditor(true))
+    document.getElementById('back-to-teams').addEventListener('click', () => showView('teams'))
+    document.getElementById('team-open-forms').addEventListener('click', () => openForms())
+    document.getElementById('back-to-team-detail').addEventListener('click', () => showView('team-detail'))
+    document.getElementById('back-to-forms').addEventListener('click', () => openExitDialog('forms'))
+    document.querySelectorAll('.nav-button').forEach((button) => button.addEventListener('click', () => {
+      showView('teams')
+    }))
+    function saveDraft() {
+      if (document.getElementById('state-switch').value === 'save-error' || document.getElementById('state-switch').value === 'offline') {
+        document.getElementById('save-state').textContent = 'Não foi possível salvar'
+        document.getElementById('draft-notice').hidden = false
+        document.getElementById('draft-notice').className = 'notice error'
+        document.getElementById('draft-notice').textContent = document.getElementById('state-switch').value === 'offline'
+          ? 'Sem conexão. O rascunho não foi salvo; reconecte e tente novamente.'
+          : 'Não foi possível salvar o rascunho. Seus dados continuam no editor; tente novamente.'
+        return false
+      }
+      setDirty(false)
+      if (isNewForm && !savedToList) {
+        const row = document.createElement('div')
+        row.className = 'form-row'
+        const details = document.createElement('div')
+        const title = document.createElement('strong')
+        title.textContent = document.getElementById('form-title-input').value.trim() || 'Formulário sem título'
+        const status = document.createElement('span')
+        status.className = 'status'
+        status.textContent = 'Rascunho'
+        details.append(title, status)
+        const open = document.createElement('button')
+        open.className = 'button secondary small'
+        open.type = 'button'
+        open.textContent = 'Abrir rascunho'
+        open.addEventListener('click', () => startEditor(true))
+        row.append(details, open)
+        document.getElementById('forms-list').append(row)
+        document.getElementById('forms-list').hidden = false
+        document.getElementById('forms-empty').hidden = true
+        savedToList = true
+      }
+      return true
+    }
+
+    document.getElementById('save-draft').addEventListener('click', saveDraft)
+    document.getElementById('open-preview').addEventListener('click', openPreview)
+    document.getElementById('return-editor').addEventListener('click', () => showView('editor'))
+    document.getElementById('section-title-input').addEventListener('input', (event) => {
+      sectionNames[activeSection] = event.target.value
+      setDirty(); renderSections()
+    })
+    document.getElementById('form-title-input').addEventListener('input', () => setDirty())
+    document.getElementById('form-description').addEventListener('input', () => setDirty())
+    document.getElementById('add-section-top').addEventListener('click', () => {
+      sectionNames.push(`Seção ${sectionNames.length + 1}`)
+      activeSection = sectionNames.length - 1
+      setDirty(); renderSections(); renderActiveSection()
+      document.getElementById('question-list').replaceChildren()
+    })
+    document.getElementById('add-question').addEventListener('click', () => {
+      const list = document.getElementById('question-list')
+      list.append(renderQuestion(document.getElementById('question-type-new').value, list.children.length + 1))
+      setDirty()
+    })
+    document.getElementById('move-section-up').addEventListener('click', () => moveSection(activeSection, -1))
+    document.getElementById('move-section-down').addEventListener('click', () => moveSection(activeSection, 1))
+    document.getElementById('remove-section').addEventListener('click', () => {
+      if (sectionNames.length === 1) {
+        document.getElementById('draft-notice').hidden = false
+        document.getElementById('draft-notice').textContent = 'A última seção continua no rascunho. Apague o título e as perguntas ou renomeie a seção.'
+        return
+      }
+      sectionNames.splice(activeSection, 1); activeSection = Math.max(0, activeSection - 1)
+      setDirty(); renderSections(); renderActiveSection()
+    })
+    document.getElementById('stay-editing').addEventListener('click', () => {
+      document.getElementById('exit-dialog').hidden = true
+      document.getElementById('back-to-forms').focus()
+    })
+    document.getElementById('discard-changes').addEventListener('click', () => {
+      document.getElementById('exit-dialog').hidden = true
+      setDirty(false); showView(pendingDestination)
+    })
+    document.getElementById('save-and-leave').addEventListener('click', () => {
+      if (!saveDraft()) {
+        const error = document.getElementById('exit-error')
+        error.hidden = false
+        error.textContent = document.getElementById('state-switch').value === 'offline'
+          ? 'Sem conexão. O rascunho não foi salvo; continue editando ou descarte as alterações.'
+          : 'Não foi possível salvar o rascunho; continue editando ou descarte as alterações.'
+        return
+      }
+      document.getElementById('exit-dialog').hidden = true
+      showView(pendingDestination)
+    })
+    document.getElementById('state-switch').addEventListener('change', (event) => {
+      const mode = event.target.value
+      notices.hidden = true
+      notices.className = 'notice'
+      if (currentView === 'editor' && mode !== 'save-error' && mode !== 'offline') setDirty(dirty)
+      document.getElementById('team-grid').hidden = mode === 'no-teams'
+      document.getElementById('teams-empty').hidden = mode !== 'no-teams'
+      if (mode === 'loading') {
+        const loadingMessage = currentView === 'team-detail'
+          ? 'Carregando dados da equipe…'
+          : currentView === 'forms'
+            ? 'Carregando formulários…'
+            : 'Carregando equipes…'
+        notices.hidden = false; notices.textContent = loadingMessage
+      } else if (mode === 'denied') {
+        notices.hidden = false; notices.className = 'notice error'; notices.textContent = 'Você não tem acesso a esta equipe. Volte a Meus times.'
+      } else if (mode === 'load-error') {
+        const errorMessage = currentView === 'team-detail'
+          ? 'Não foi possível carregar os dados da equipe. Tente novamente.'
+          : currentView === 'forms'
+            ? 'Não foi possível carregar os formulários. Tente novamente.'
+            : 'Não foi possível carregar as equipes. Tente novamente.'
+        notices.hidden = false; notices.className = 'notice error'; notices.textContent = errorMessage
+        const retry = document.createElement('button')
+        retry.className = 'button secondary small'
+        retry.type = 'button'
+        retry.textContent = 'Tentar novamente'
+        retry.addEventListener('click', () => {
+          event.target.value = 'normal'
+          event.target.dispatchEvent(new Event('change'))
+        })
+        notices.append(' ', retry)
+      } else if (mode === 'offline') {
+        notices.hidden = false; notices.className = 'notice warning'; notices.textContent = 'Sem conexão. As listas podem estar desatualizadas e o editor não salva rascunhos offline.'
+      }
+      document.querySelectorAll('.team-card, #team-open-forms, #new-form, #open-existing').forEach((button) => { button.disabled = mode === 'loading' || mode === 'denied' || mode === 'load-error' || mode === 'no-teams' })
+      if (mode === 'denied') {
+        document.querySelectorAll('.view').forEach((view) => { view.hidden = true })
+        notices.hidden = false
+      } else {
+        showView(currentView)
+        if (currentView === 'forms') openForms(currentTeam)
+      }
+    })
+  </script>
+</body>
+</html>

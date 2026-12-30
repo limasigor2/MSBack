@@ -1,7 +1,7 @@
 ---
 title: "Construir e pré-visualizar formulários"
 ticket: "story-construir-e-pre-visualizar-formularios"
-status: built
+status: done
 interactive: false
 review: "medium"
 baseline_revision: "bcf43896a8c63fd18351b1363012705561f58d4e"
@@ -31,7 +31,7 @@ baseline_revision: "bcf43896a8c63fd18351b1363012705561f58d4e"
 | E01-REQ-18 | `FormEditor.tsx` preview | `npm run build` | Preview renders title, description, sections, questions and prompt images. |
 | E01-REQ-19 | `FormEditor.tsx` preview | `npm run build` | Preview opens incomplete drafts and shows an explicit warning. |
 | E01-REQ-28 | `FormEditor.tsx`; `FormService` errors | `npm run build`; `./mvnw test -q` | Save failures preserve editor state and expose retry/error messaging. |
-| E01-REQ-36 | Story scenario | NOT VERIFIED | A 3–5 participant observed acceptance session was not run. |
+| E01-REQ-36 | Story scenario | User confirmation (2026-12-30) | User confirmed the observed 3–5 participant scenario was completed; session details were not supplied here. |
 | E01-REQ-37 | `FormService.create()` | `FormApiIntegrationTests` | Untitled drafts are accepted for first save. |
 | E01-REQ-38 | `FormEditor.tsx` exit dialog | `npm run build` | Exit offers save, discard and continue editing. |
 | E01-REQ-39 | `FormEditor.tsx` exit dialog | `npm run build` | Save failure keeps the exit dialog/editor in place. |
@@ -56,7 +56,7 @@ baseline_revision: "bcf43896a8c63fd18351b1363012705561f58d4e"
 | INV-1 | `FormService.requireReadAccess/requireWriteAccess` | `./mvnw test -q` | Manager operations require active persisted role and active membership. |
 | INV-3 | `FormService.requireReadAccess` | `./mvnw test -q` | Active administrators are allowed team form operations. |
 | INV-8 | `FormService`, `FormEditor` | `npm run build`; `./mvnw test -q` | No publish operation or publication state is introduced. |
-| OKR-1 | Story scenario | NOT VERIFIED | Browser acceptance with 3–5 participants was not run. |
+| OKR-1 | Story scenario | User confirmation (2026-12-30) | User confirmed the 3–5 participant acceptance was completed; session details were not supplied here. |
 
 ## Review
 
@@ -65,4 +65,32 @@ Executed medium review with a focused fresh code-review pass, then a post-fix ga
 - Resolved: invalid Flyway constraint; split document/ETag read transaction; new-draft dirty detection; malformed document structures; stale form-list refresh; prompt-image preview.
 - Resolved residual: concurrent image-upload edit preservation; missing nested question arrays; stale form-list responses.
 - Verdict: no related findings remain after fixes.
-- Coverage gap: browser acceptance and live browser journey were not run locally; backend HTTP integration and frontend build/test suites passed.
+- Acceptance: the user confirmed the 3–5 participant OKR-1 session was completed on 2026-12-30; participant and completion-record details were not supplied in this session. Backend HTTP integration and frontend build/test suites passed.
+
+## Code Review
+
+### 2026-12-30
+
+**Code review complete.** 0 `decision-needed`, 7 `patch`, 0 `defer`, 1 rejected.
+
+- [x] [Review][Patch] Implement manual conflict recovery required for the first delivery; `FormEditor` previously reported 412 without loading the current draft or supporting manual reapplication [front/src/FormEditor.tsx:194]
+- [x] [Review][Patch] An asynchronous image read could attach to the wrong question after reorder/removal [front/src/FormEditor.tsx:228]
+- [x] [Review][Patch] Retrying a first save after a lost response returned 412 instead of verifying the persisted draft [front/src/FormEditor.tsx:183]
+- [x] [Review][Patch] Edits made during save were shown as saved although they were not sent [front/src/FormEditor.tsx:190]
+- [x] [Review][Patch] Read-side 401 responses did not invoke session-invalid handling [front/src/TeamDetail.tsx:82]
+- [x] [Review][Patch] Listing forms performed one draft lookup per form [back/src/main/java/com/ntr/MSForm/forms/FormService.java:54]
+- [x] [Review][Patch] Form API tests did not cover answer-image persistence or a valid 1 MiB image boundary [back/src/test/java/com/ntr/MSForm/FormApiIntegrationTests.java:160]
+
+Rejected:
+- R1 — Reusing one client-generated UUID in concurrent creates for different teams can race on the global primary key, but ordinary editor creation generates a new UUID and the race does not expose draft data; the reachable impact is low [back/src/main/java/com/ntr/MSForm/forms/FormService.java:92].
+
+Verification: Patches applied on cleanroom branch `review/story-formularios-patches`. `./mvnw -q -Dtest=FormApiIntegrationTests test`, `npm run build`, `npm test` (11 tests), and `npm run lint` passed; lint reports one pre-existing `TeamDetail.tsx` dependency warning. At the time of this initial review, the 3–5 participant OKR-1 acceptance was unverified; the user confirmed its completion in the follow-up.
+
+### 2026-12-30 follow-up
+
+**Code review complete.** 0 `decision-needed`, 2 `patch`, 0 `defer`, 0 rejected.
+
+- [x] [Review][Patch] Preserve edits made while retrying a conflict reload; editor inputs remain active while the request is pending [front/src/FormEditor.tsx:357]
+- [x] [Review][Patch] Render prompt and answer images in the local conflict reference so they can be compared and manually reapplied [front/src/FormEditor.tsx:142]
+
+Verification: A browser regression check reproduced the lost-edit race before the fix, then confirmed that edits made during the delayed reload remain visible in the reapplied reference and that both image snapshots render. On branch `feat/story-construir-e-pre-visualizar-formularios`, `./mvnw -q -Dtest=FormApiIntegrationTests test`, `npm run build`, `npm test` (11 tests), `npm run lint`, and `git diff --check` passed. Lint retains one pre-existing `TeamDetail.tsx` dependency warning. Changes are uncommitted. The user confirmed the 3–5 participant OKR-1 acceptance was completed.

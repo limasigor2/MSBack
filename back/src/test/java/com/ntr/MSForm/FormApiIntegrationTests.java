@@ -2,11 +2,20 @@ package com.ntr.MSForm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.zip.CRC32;
+import java.util.zip.DeflaterOutputStream;
 
+import javax.imageio.ImageIO;
 import com.ntr.MSForm.auth.api.LoginRequest;
 import com.ntr.MSForm.auth.api.TokenResponse;
 import com.ntr.MSForm.people.Person;
@@ -134,6 +143,98 @@ class FormApiIntegrationTests {
 				.body(Map.of("document", document))
 				.exchange()
 				.expectStatus().isEqualTo(428);
+
+		client.get()
+				.uri("/api/teams/" + team.getId() + "/forms/" + UUID.randomUUID() + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.exchange()
+				.expectStatus().isNotFound();
+	}
+
+	@Test
+	void persistsPromptAndAnswerImagesAtTheOneMebibyteLimit() throws IOException {
+		BufferedImage pixel = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+		ByteArrayOutputStream jpegOutput = new ByteArrayOutputStream();
+		ImageIO.write(pixel, "jpg", jpegOutput);
+		String encodedJpeg = Base64.getEncoder().encodeToString(jpegOutput.toByteArray());
+		byte[] pngBytes = createPngAtSize(1_048_576);
+		assertThat(pngBytes).hasSize(1_048_576);
+		String encodedImage = Base64.getEncoder().encodeToString(pngBytes);
+		UUID formId = UUID.randomUUID();
+		Map<String, Object> document = Map.of(
+				"title", "Imagem",
+				"description", "",
+				"sections", List.of(Map.of(
+						"id", "section",
+						"title", "Seção",
+						"questions", List.of(Map.of(
+								"id", "question",
+								"type", "IMAGE",
+								"prompt", "Anexe uma imagem",
+								"required", false,
+								"promptImage", Map.of(
+										"mediaType", "image/jpeg",
+										"dataBase64", encodedJpeg),
+								"answerImage", Map.of(
+										"mediaType", "image/png",
+										"dataBase64", encodedImage),
+								"options", List.of(),
+								"scaleLabels", List.of())))));
+
+		client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_NONE_MATCH, "*")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", document))
+				.exchange()
+				.expectStatus().isCreated();
+
+		String savedDocument = client.get()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(savedDocument)
+				.contains("\"promptImage\"")
+				.contains(encodedJpeg)
+				.contains("\"answerImage\"")
+				.contains(encodedImage);
+	}
+
+	private static byte[] createPngAtSize(int size) throws IOException {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream(size);
+		DataOutputStream output = new DataOutputStream(bytes);
+		output.write(new byte[] {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a});
+		writePngChunk(output, "IHDR", new byte[] {
+				0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0});
+		ByteArrayOutputStream compressedPixel = new ByteArrayOutputStream();
+		try (DeflaterOutputStream compressed = new DeflaterOutputStream(compressedPixel)) {
+			compressed.write(new byte[] {0, 0, 0, 0, 0});
+		}
+		writePngChunk(output, "IDAT", compressedPixel.toByteArray());
+
+		int textLength = size - bytes.size() - 24;
+		byte[] text = new byte[textLength];
+		byte[] keyword = "padding\0".getBytes(StandardCharsets.ISO_8859_1);
+		System.arraycopy(keyword, 0, text, 0, keyword.length);
+		Arrays.fill(text, keyword.length, text.length, (byte) 'x');
+		writePngChunk(output, "tEXt", text);
+		writePngChunk(output, "IEND", new byte[0]);
+		return bytes.toByteArray();
+	}
+
+	private static void writePngChunk(DataOutputStream output, String type, byte[] data) throws IOException {
+		byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
+		CRC32 crc = new CRC32();
+		crc.update(typeBytes);
+		crc.update(data);
+		output.writeInt(data.length);
+		output.write(typeBytes);
+		output.write(data);
+		output.writeInt((int) crc.getValue());
 	}
 
 	@Test

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cadastro de formulários · PRD do épico</title>
+<style>
+:root{color-scheme:light;--ink:#283c4a;--muted:#526878;--blue:#1f6f90;--accent:#f0ce3d;--line:#dce7eb;--surface:#fff;--bg:#f4f8fa}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,sans-serif}
+a{color:#145c78;text-underline-offset:3px}a:focus-visible,input:focus-visible{outline:3px solid #d5ab00;outline-offset:3px}
+.top{background:#123a4e;color:white;border-bottom:6px solid var(--accent)}
+.hero{max-width:1320px;margin:auto;padding:2.5rem 2rem 2rem}.eyebrow{font-size:.77rem;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:#f6dc75}
+h1{font-size:clamp(2rem,4vw,3.3rem);line-height:1.12;max-width:800px;margin:.45rem 0}.lead{max-width:760px;color:#dbeaf0}
+.stats{display:flex;flex-wrap:wrap;gap:.7rem;margin-top:1.6rem}.stat{padding:.5rem .85rem;border:1px solid #608396;border-radius:.5rem;background:#204c60;color:white}
+.layout{max-width:1320px;margin:2rem auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.7rem;padding:0 2rem}
+aside{align-self:start;position:sticky;top:1rem}aside p{text-transform:uppercase;font-size:.73rem;letter-spacing:.1em;color:var(--muted);font-weight:750}
+nav{display:grid;gap:.15rem}nav a{text-decoration:none;border-left:3px solid transparent;padding:.35rem .7rem;font-size:.9rem}nav a:hover,nav a:focus-visible{border-color:var(--blue);background:#e5f1f5}
+main{min-width:0}.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:1.6rem 2rem;margin-bottom:1.2rem;scroll-margin-top:1rem;box-shadow:0 3px 14px #183a4a0b}
+h2{font-size:1.55rem;color:#153f52;line-height:1.2;margin:0 0 1rem}h3{font-size:1.12rem;color:#235a70;border-top:1px solid var(--line);padding-top:1.3rem}
+p{margin:.75rem 0}li{margin:.5rem 0}strong{color:#173f52}table{border-collapse:collapse;width:100%;font-size:.91rem}th,td{text-align:left;padding:.65rem;border-bottom:1px solid var(--line);vertical-align:top}th{background:#edf5f8}
+.content{overflow-x:auto}.content ul{padding-left:1.35rem}.content li[data-requirement]{border-left:3px solid #d4e8ee;padding:.45rem .7rem;margin:.5rem 0;list-style:none;background:#f8fbfc}
+.content li[data-requirement] strong{color:#175b78}.search{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;padding:1rem;background:#edf5f8;border-radius:9px}.search label{font-weight:700}.search input{padding:.65rem;border:1px solid #8da9b6;border-radius:6px;font:inherit;min-width:14rem;flex:1}.search span{color:var(--muted);font-size:.88rem}
+.notice{border-left:4px solid var(--accent);padding:.9rem 1rem;background:#fffbea;color:#403d29;border-radius:0 8px 8px 0;margin-top:1rem}.notice strong{color:#403d29}
+footer{max-width:1320px;margin:0 auto 2rem;padding:0 2rem;color:var(--muted);font-size:.88rem}
+@media(max-width:760px){.hero{padding:1.8rem 1rem}.layout{display:block;padding:0 1rem;margin:1rem auto}aside{position:static;background:#e6f0f3;border-radius:10px;padding:.7rem 1rem;margin-bottom:1rem}nav{display:flex;overflow-x:auto;gap:.4rem}nav a{white-space:nowrap;border:0;border-bottom:2px solid transparent}nav a:hover{border-color:var(--blue)}.panel{padding:1.2rem 1rem}.stats{gap:.4rem}.stat{font-size:.85rem}footer{padding:0 1rem}}
+</style></head>
+<body><header class="top"><div class="hero"><div class="eyebrow">MS Form · Documento de produto · Final</div>
+<h1>Cadastro de formulários</h1><p class="lead">Contrato do épico para criação e prévia por equipe, com recuperação segura de edições concorrentes e entregas posteriores separadas.</p>
+<div class="stats"><span class="stat">Primeira entrega: criar e pré-visualizar</span><span class="stat">Aceitação: 3 a 5 participantes</span><span class="stat">Salvamento manual</span></div></div></header>
+<div class="layout"><aside><p>Navegação</p><nav aria-label="Seções do PRD"><a href="#context">Contexto</a><a href="#invariants">Invariantes</a><a href="#journeys-and-flows">Jornadas e fluxos</a><a href="#requirements">Requisitos</a><a href="#rules-edge-cases-and-failure-modes">Regras e situações especiais</a><a href="#instrumentation">Medição</a><a href="#seams">Integrações</a><a href="#product-specifics">Especificidades do produto</a><a href="#changes-to-the-parent">Alterações na iniciativa</a><a href="#chunky-story-slice-map">Mapa preliminar de histórias</a><a href="#open-questions">Questões abertas</a></nav></aside>
+<main><div class="notice"><strong>Decisão central:</strong> conflitos impedem o salvamento desatualizado; a pessoa compara as versões e reaplica as alterações manualmente.</div><section class="panel" id="context"><h2>Contexto</h2><div class="content"><p>O <a href="../epic-cadastro-formularios.md">épico de cadastro de formulários</a> realiza a capacidade de construção e publicação (CAP-1) do <a href="../../../prd-formularios-por-equipe/prd-formularios-por-equipe.md">PRD da iniciativa</a>. Na primeira entrega, gerentes e administração criam e pré-visualizam formulários por equipe.</p>
+<p>O resultado mínimo de criação e prévia (OKR-1, faixa aceitável) é que todos os 3 a 5 participantes concluam, com ajuda permitida, um formulário de cinco seções com todos os tipos de pergunta.</p>
+<p>Publicação, versionamento e cópia entre equipes pertencem ao épico, mas ficam para depois da primeira entrega. Download, respostas, consulta de respostas e aplicativo de campo pertencem a outros épicos.</p>
+<p>As regras herdadas incluem o acesso por equipe do gerente (INV-1), acesso da administração (INV-3), publicação explícita (INV-8), preservação de versões (INV-10 a INV-12) e histórico separado na cópia (INV-14).</p>
+</div></section><section class="panel" id="invariants"><h2>Invariantes</h2><div class="content"><p>Aplicam-se as regras herdadas citadas em Contexto. A proteção contra conflito abaixo é uma decisão específica deste épico.</p>
+</div></section><section class="panel" id="journeys-and-flows"><h2>Jornadas e fluxos</h2><div class="content"><p><strong>E01-UJ-1 — Criar e conferir:</strong> uma gerente abre uma equipe que gerencia, entra em Formulários e cria um rascunho. O editor apresenta uma seção e uma pergunta opcional. Ela organiza cinco seções, configura os seis tipos de pergunta, salva e abre a prévia. A prévia não salva nem publica. A administração segue o mesmo fluxo com acesso a todas as equipes. (<a href="#e01-req-01">E01-REQ-01</a> a <a href="#e01-req-19">E01-REQ-19</a>, <a href="#e01-req-28">E01-REQ-28</a>, <a href="#e01-req-37">E01-REQ-37</a> a <a href="#e01-req-41">E01-REQ-41</a>, <a href="#e01-req-46">E01-REQ-46</a> a <a href="#e01-req-48">E01-REQ-48</a>, <a href="#e01-req-50">E01-REQ-50</a> a <a href="#e01-req-57">E01-REQ-57</a>, <a href="#e01-req-61">E01-REQ-61</a> a <a href="#e01-req-64">E01-REQ-64</a>)</p>
+<p><strong>E01-UJ-2 — Recuperar um conflito:</strong> duas pessoas, ou duas abas da mesma pessoa, abrem o mesmo rascunho. Uma salva; ao tentar salvar, a outra recebe um aviso e mantém seu conteúdo local. A versão salva abre como base editável; a pessoa compara com sua versão local e reaplica manualmente o que escolher. A referência local permanece após salvar, até a pessoa descartá-la ou sair. Se houver outro salvamento antes de concluir, o conflito é tratado novamente e tanto a referência original quanto o trabalho reaplicado são preservados. Se não for possível carregar a versão mais recente, a pessoa mantém o conteúdo local e pode tentar novamente. (<a href="#e01-req-20">E01-REQ-20</a> a <a href="#e01-req-27">E01-REQ-27</a>, <a href="#e01-req-42">E01-REQ-42</a>, <a href="#e01-req-44">E01-REQ-44</a>, <a href="#e01-req-45">E01-REQ-45</a>, <a href="#e01-req-49">E01-REQ-49</a>, <a href="#e01-req-59">E01-REQ-59</a> e <a href="#e01-req-60">E01-REQ-60</a>)</p>
+<p><strong>E01-UJ-3 — Publicar e revisar, depois da primeira entrega:</strong> uma pessoa autorizada publica explicitamente um formulário que atenda às regras de publicação. Ao alterá-lo mais tarde, trabalha em um novo rascunho enquanto a versão anterior continua disponível. (<a href="#e01-req-29">E01-REQ-29</a> a <a href="#e01-req-33">E01-REQ-33</a>, <a href="#e01-req-43">E01-REQ-43</a>)</p>
+<p><strong>E01-UJ-4 — Copiar entre equipes, depois da primeira entrega:</strong> uma pessoa autorizada copia um formulário para outra equipe; o original e seu histórico permanecem disponíveis à equipe anterior e a cópia usa histórico separado. (<a href="#e01-req-34">E01-REQ-34</a>, <a href="#e01-req-35">E01-REQ-35</a> e <a href="#e01-req-58">E01-REQ-58</a>)</p>
+</div></section><section class="panel" id="requirements"><h2>Requisitos</h2><div class="search"><label for="requirement-search">Buscar requisitos</label><input id="requirement-search" type="search" placeholder="Número ou palavra" autocomplete="off"><span id="search-status" role="status" aria-live="polite"></span></div><div class="content"><h3>Primeira entrega: construção e prévia</h3>
+<ul>
+<li id="e01-req-01" data-requirement><strong>E01-REQ-01 — Equipes do gerente:</strong> O sistema deve permitir que um gerente crie e consulte formulários somente das equipes que gerencia.</li>
+<li id="e01-req-02" data-requirement><strong>E01-REQ-02 — Equipes da administração:</strong> O sistema deve permitir que a administração acesse formulários de todas as equipes.</li>
+<li id="e01-req-03" data-requirement><strong>E01-REQ-03 — Entrada por equipe:</strong> Quando a pessoa acessar o detalhe de uma equipe autorizada, o sistema deve oferecer acesso à lista de formulários dessa equipe.</li>
+<li id="e01-req-04" data-requirement><strong>E01-REQ-04 — Formulário novo:</strong> Quando a pessoa criar um formulário, o editor deve iniciar o rascunho com uma seção e uma pergunta em branco não obrigatória.</li>
+<li id="e01-req-05" data-requirement><strong>E01-REQ-05 — Primeiro salvamento:</strong> Quando a pessoa salvar um formulário novo pela primeira vez, o sistema deve incluí-lo na lista da equipe.</li>
+<li id="e01-req-06" data-requirement><strong>E01-REQ-06 — Rascunho sem título:</strong> Se o rascunho salvo não tiver título, o sistema deve apresentá-lo na lista como “Sem título”.</li>
+<li id="e01-req-07" data-requirement><strong>E01-REQ-07 — Título:</strong> O editor deve permitir alterar o título do formulário.</li>
+<li id="e01-req-08" data-requirement><strong>E01-REQ-08 — Descrição:</strong> O editor deve permitir alterar a descrição do formulário.</li>
+<li id="e01-req-09" data-requirement><strong>E01-REQ-09 — Adicionar seção:</strong> O editor deve permitir adicionar seções ao formulário.</li>
+<li id="e01-req-10" data-requirement><strong>E01-REQ-10 — Adicionar pergunta:</strong> O editor deve permitir adicionar perguntas a uma seção.</li>
+<li id="e01-req-11" data-requirement><strong>E01-REQ-11 — Tipos de pergunta:</strong> O editor deve oferecer múltipla escolha, escolha única, imagem, estrelas, severidade e texto livre.</li>
+<li id="e01-req-12" data-requirement><strong>E01-REQ-12 — Obrigatoriedade:</strong> O editor deve permitir definir cada pergunta como obrigatória ou opcional.</li>
+<li id="e01-req-13" data-requirement><strong>E01-REQ-13 — Alternativas:</strong> O editor deve permitir configurar alternativas de perguntas de escolha.</li>
+<li id="e01-req-14" data-requirement><strong>E01-REQ-14 — Imagem no enunciado:</strong> O editor deve permitir incluir imagem no enunciado da pergunta.</li>
+<li id="e01-req-15" data-requirement><strong>E01-REQ-15 — Escalas:</strong> O editor deve permitir configurar os rótulos das escalas de estrelas e severidade de 1 a 5.</li>
+<li id="e01-req-16" data-requirement><strong>E01-REQ-16 — Severidade inicial:</strong> Quando a pessoa criar uma pergunta de severidade, o editor deve apresentar os rótulos padrão leve, menor, média, maior e extrema para os valores de 1 a 5, respectivamente.</li>
+<li id="e01-req-17" data-requirement><strong>E01-REQ-17 — Salvamento explícito:</strong> O editor deve salvar as alterações do rascunho somente após uma ação explícita da pessoa.</li>
+<li id="e01-req-18" data-requirement><strong>E01-REQ-18 — Prévia:</strong> Quando a pessoa solicitar a prévia, o sistema deve apresentar título, descrição, seções e perguntas.</li>
+<li id="e01-req-19" data-requirement><strong>E01-REQ-19 — Rascunho incompleto:</strong> Se o rascunho estiver incompleto, o sistema deve permitir sua prévia com um aviso.</li>
+<li id="e01-req-20" data-requirement><strong>E01-REQ-20 — Detecção de conflito:</strong> Se o rascunho tiver sido salvo por outra sessão desde a versão aberta, o sistema deve impedir o salvamento desatualizado.</li>
+<li id="e01-req-21" data-requirement><strong>E01-REQ-21 — Aviso de conflito:</strong> Se o sistema impedir um salvamento por conflito, o editor deve informar que o rascunho mudou.</li>
+<li id="e01-req-22" data-requirement><strong>E01-REQ-22 — Conteúdo local:</strong> Se ocorrer um conflito, o editor deve manter visível o conteúdo local não salvo para comparação.</li>
+<li id="e01-req-23" data-requirement><strong>E01-REQ-23 — Base atualizada:</strong> Se ocorrer um conflito, o editor deve apresentar a versão salva mais recente como base editável.</li>
+<li id="e01-req-24" data-requirement><strong>E01-REQ-24 — Reaplicação manual:</strong> Durante a recuperação de conflito, o editor deve permitir reaplicar manualmente alterações à versão salva.</li>
+<li id="e01-req-25" data-requirement><strong>E01-REQ-25 — Abas da mesma pessoa:</strong> Se outra aba da mesma pessoa tiver salvo o rascunho desde a versão aberta, o sistema deve aplicar a proteção de conflito.</li>
+<li id="e01-req-26" data-requirement><strong>E01-REQ-26 — Conflito repetido:</strong> Se o rascunho mudar novamente antes do salvamento da recuperação, o sistema deve repetir a recuperação com a versão salva mais recente.</li>
+<li id="e01-req-27" data-requirement><strong>E01-REQ-27 — Trabalho reaplicado:</strong> Se ocorrer novo conflito durante a recuperação, o editor deve manter o trabalho reaplicado para comparação.</li>
+<li id="e01-req-28" data-requirement><strong>E01-REQ-28 — Falha de salvamento:</strong> Se o salvamento falhar, o editor deve manter os dados na tela.</li>
+<li id="e01-req-37" data-requirement><strong>E01-REQ-37 — Salvar sem título:</strong> Se o rascunho não tiver título, o sistema deve permitir seu salvamento.</li>
+<li id="e01-req-38" data-requirement><strong>E01-REQ-38 — Saída com alterações:</strong> Se a pessoa tentar sair com alterações não salvas, o editor deve oferecer salvar, descartar ou continuar editando.</li>
+<li id="e01-req-39" data-requirement><strong>E01-REQ-39 — Preservação na falha de saída:</strong> Se o salvamento solicitado ao sair falhar, o editor deve manter a pessoa no editor.</li>
+<li id="e01-req-40" data-requirement><strong>E01-REQ-40 — Erro de carregamento:</strong> Se o carregamento de equipes, formulários ou rascunho falhar, o sistema deve informar a falha em vez de apresentar uma lista vazia.</li>
+<li id="e01-req-41" data-requirement><strong>E01-REQ-41 — Ordenação acessível:</strong> O editor deve oferecer controles de ordenação de seções e perguntas utilizáveis por teclado.</li>
+<li id="e01-req-42" data-requirement><strong>E01-REQ-42 — Referência após salvar:</strong> Após salvar uma recuperação, o editor deve manter visível a versão local de referência até a pessoa descartá-la ou sair do editor.</li>
+<li id="e01-req-44" data-requirement><strong>E01-REQ-44 — Descarte de referência:</strong> Quando a pessoa solicitar o descarte da versão local de referência, o editor deve avisar antes do descarte.</li>
+<li id="e01-req-45" data-requirement><strong>E01-REQ-45 — Referência em novo conflito:</strong> Se ocorrer novo conflito durante a recuperação, o editor deve preservar a referência local original até a pessoa descartá-la ou sair.</li>
+<li id="e01-req-46" data-requirement><strong>E01-REQ-46 — Resposta de imagem:</strong> O editor deve permitir configurar uma pergunta cuja resposta contém uma imagem.</li>
+<li id="e01-req-47" data-requirement><strong>E01-REQ-47 — Prévia de múltipla escolha:</strong> A prévia deve permitir selecionar qualquer quantidade de alternativas de uma pergunta de múltipla escolha.</li>
+<li id="e01-req-48" data-requirement><strong>E01-REQ-48 — Antes do primeiro salvamento:</strong> Enquanto um formulário novo não tiver sido salvo, o sistema não deve incluí-lo na lista da equipe.</li>
+<li id="e01-req-49" data-requirement><strong>E01-REQ-49 — Saída com referência local:</strong> Se a pessoa tentar sair enquanto houver uma referência local de recuperação, o editor deve avisar antes da saída.</li>
+<li id="e01-req-50" data-requirement><strong>E01-REQ-50 — Remover seção:</strong> O editor deve permitir remover seções do formulário.</li>
+<li id="e01-req-51" data-requirement><strong>E01-REQ-51 — Ordenar seções:</strong> O editor deve permitir ordenar seções do formulário.</li>
+<li id="e01-req-52" data-requirement><strong>E01-REQ-52 — Remover pergunta:</strong> O editor deve permitir remover perguntas de uma seção.</li>
+<li id="e01-req-53" data-requirement><strong>E01-REQ-53 — Ordenar perguntas:</strong> O editor deve permitir ordenar perguntas em uma seção.</li>
+<li id="e01-req-54" data-requirement><strong>E01-REQ-54 — Ordenar alternativas:</strong> O editor deve permitir ordenar alternativas de perguntas de escolha.</li>
+<li id="e01-req-55" data-requirement><strong>E01-REQ-55 — Prévia sem salvar:</strong> Quando a pessoa abrir a prévia, o sistema não deve salvar o rascunho.</li>
+<li id="e01-req-56" data-requirement><strong>E01-REQ-56 — Prévia sem publicar:</strong> Quando a pessoa abrir a prévia, o sistema não deve publicar o formulário.</li>
+<li id="e01-req-57" data-requirement><strong>E01-REQ-57 — Nova tentativa de salvamento:</strong> Se o salvamento falhar, o editor deve permitir uma nova tentativa.</li>
+<li id="e01-req-59" data-requirement><strong>E01-REQ-59 — Falha ao carregar versão atual:</strong> Se o carregamento da versão salva falhar durante a recuperação de conflito, o editor deve manter o conteúdo local na tela.</li>
+<li id="e01-req-60" data-requirement><strong>E01-REQ-60 — Nova tentativa de carregamento:</strong> Se o carregamento da versão salva falhar durante a recuperação de conflito, o editor deve permitir uma nova tentativa.</li>
+<li id="e01-req-61" data-requirement><strong>E01-REQ-61 — Salvar rascunho incompleto:</strong> O sistema deve permitir salvar um rascunho incompleto.</li>
+<li id="e01-req-62" data-requirement><strong>E01-REQ-62 — Indicação de alterações:</strong> Se houver alterações não salvas, o editor deve indicar que existem alterações pendentes.</li>
+<li id="e01-req-63" data-requirement><strong>E01-REQ-63 — Acesso negado:</strong> Se o acesso à equipe for negado, o sistema deve informar que a equipe não está disponível para a sessão.</li>
+<li id="e01-req-64" data-requirement><strong>E01-REQ-64 — Persistência do rascunho:</strong> Quando um salvamento for concluído, o sistema deve manter as alterações do rascunho para consulta posterior.</li>
+</ul>
+<h3>Entregas posteriores do mesmo épico</h3>
+<ul>
+<li id="e01-req-29" data-requirement><strong>E01-REQ-29 — Publicação explícita:</strong> Quando a pessoa autorizada solicitar a publicação, o sistema deve publicar o formulário somente se as regras de publicação forem atendidas.</li>
+<li id="e01-req-30" data-requirement><strong>E01-REQ-30 — Conteúdo para publicar:</strong> Se o formulário não tiver ao menos uma seção e uma pergunta, o sistema deve recusar a publicação.</li>
+<li id="e01-req-31" data-requirement><strong>E01-REQ-31 — Alternativas para publicar:</strong> Se uma pergunta de escolha tiver menos de duas alternativas, o sistema deve recusar a publicação.</li>
+<li id="e01-req-32" data-requirement><strong>E01-REQ-32 — Revisão publicada:</strong> Quando um formulário publicado for alterado, o sistema deve iniciar uma nova versão como rascunho.</li>
+<li id="e01-req-33" data-requirement><strong>E01-REQ-33 — Versão anterior:</strong> Enquanto a nova versão estiver em rascunho, o sistema deve manter disponível a versão publicada anterior.</li>
+<li id="e01-req-34" data-requirement><strong>E01-REQ-34 — Original da cópia:</strong> Quando um formulário for copiado para outra equipe, o sistema deve manter o formulário original disponível para a equipe anterior.</li>
+<li id="e01-req-35" data-requirement><strong>E01-REQ-35 — Histórico da cópia:</strong> Quando um formulário for copiado para outra equipe, o sistema deve associar as respostas da cópia a um histórico separado da nova equipe.</li>
+<li id="e01-req-43" data-requirement><strong>E01-REQ-43 — Preservação da versão:</strong> Quando um formulário publicado for alterado, o sistema deve preservar a versão anterior para respostas offline.</li>
+<li id="e01-req-58" data-requirement><strong>E01-REQ-58 — Histórico original:</strong> Quando um formulário for copiado para outra equipe, o sistema deve manter o histórico original disponível para a equipe anterior.</li>
+</ul>
+<h3>Medição</h3>
+<ul>
+<li id="e01-req-36" data-requirement><strong>E01-REQ-36 (OKR-1) — Cenário mínimo:</strong> A avaliação da primeira entrega deve registrar se cada um dos 3 a 5 gerentes e administradores participantes concluiu a criação e prévia de um formulário de cinco seções com todos os tipos de pergunta, com ajuda permitida.</li>
+</ul>
+</div></section><section class="panel" id="rules-edge-cases-and-failure-modes"><h2>Regras e situações especiais</h2><div class="content"><ul>
+<li><strong>Edição simultânea:</strong> várias pessoas podem editar o mesmo rascunho. Se uma pessoa tentar salvar depois que outra já salvou alterações, o sistema avisa sobre o conflito e impede esse salvamento.</li>
+<li><strong>Mesma pessoa em duas abas:</strong> a proteção contra conflito também se aplica a abas distintas da mesma pessoa.</li>
+<li><strong>Recuperação de conflito:</strong> abrir a versão salva como base editável e manter a versão local visível para comparação e reaplicação manual. Não há mesclagem automática.</li>
+<li><strong>Novo conflito na recuperação:</strong> se outra pessoa salvar durante a comparação, o sistema mantém o trabalho reaplicado e a referência local original e repete a recuperação com a versão mais recente.</li>
+<li><strong>Proteção local:</strong> manter as alterações locais enquanto o editor estiver aberto e avisar antes de sair ou descartar. A recuperação após fechamento inesperado ou recarga não é garantida.</li>
+<li><strong>Referência após salvar:</strong> manter a versão local visível mesmo após salvar a recuperação, até a pessoa decidir descartá-la ou sair do editor.</li>
+<li><strong>Falha ao salvar:</strong> o contrato de UX mantém os dados na tela e oferece nova tentativa.</li>
+<li><strong>Falha ao carregar a versão atual:</strong> manter o conteúdo local na tela e permitir nova tentativa.</li>
+<li><strong>Saída com alterações pendentes:</strong> o contrato de UX oferece salvar, descartar ou continuar editando.</li>
+<li><strong>Novo formulário sem título:</strong> o salvamento é permitido; a lista o apresenta como “Sem título”.</li>
+<li><strong>Prévia incompleta:</strong> a prévia abre com aviso; os critérios de publicação não bloqueiam a primeira entrega.</li>
+</ul>
+</div></section><section class="panel" id="instrumentation"><h2>Medição</h2><div class="content"><p>O cenário mínimo de criação e prévia é observado com 3 a 5 gerentes e administradores; todos precisam concluí-lo, com ajuda permitida (OKR-1; <a href="#e01-req-36">E01-REQ-36</a>). A linha de base e as faixas superiores da iniciativa permanecem a definir no momento indicado no <a href="../../../initiative-formularios-por-equipe.md">ticket da iniciativa</a>.</p>
+</div></section><section class="panel" id="seams"><h2>Integrações</h2><div class="content"><table>
+<thead>
+<tr>
+<th>Integração</th>
+<th>Contrato e responsável</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gestão de equipes</td>
+<td>Fornece o escopo de equipes e autorização; responsável: épico de gestão de equipes.</td>
+</tr>
+<tr>
+<td>Aplicação React</td>
+<td>Apresenta construção e prévia na primeira entrega; responsável: este épico.</td>
+</tr>
+<tr>
+<td>Disponibilização e respostas</td>
+<td>Consome versões publicadas posteriormente; responsável: próximo épico de disponibilização e recebimento.</td>
+</tr>
+</tbody>
+</table>
+</div></section><section class="panel" id="product-specifics"><h2>Especificidades do produto</h2><div class="content"><p>O <a href="../ux-epic-construcao-e-previa/EXPERIENCE.md">contrato de experiência</a> e a <a href="../ux-epic-construcao-e-previa/DESIGN.md">direção visual</a> descrevem a primeira entrega. A escala visual de 4 px permanece uma hipótese de integração.</p>
+</div></section><section class="panel" id="changes-to-the-parent"><h2>Alterações na iniciativa</h2><div class="content"><p>Nenhuma. O usuário confirmou que as decisões detalham o épico sem mudar o PRD da iniciativa.</p>
+</div></section><section class="panel" id="chunky-story-slice-map"><h2>Mapa preliminar de histórias</h2><div class="content"><p>Mapa preliminar para discussão com Sofia, ainda sem criar ou refinar histórias:</p>
+<table>
+<thead>
+<tr>
+<th>Recorte</th>
+<th>Resultado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Construir e pré-visualizar</td>
+<td>Percorrer a jornada de criação e prévia por equipe (E01-UJ-1).</td>
+</tr>
+<tr>
+<td>Proteger alterações concorrentes</td>
+<td>Recuperar um salvamento em conflito sem sobrescrita silenciosa (E01-UJ-2).</td>
+</tr>
+<tr>
+<td>Publicar e revisar depois</td>
+<td>Publicar uma versão e iniciar outra em rascunho (E01-UJ-3).</td>
+</tr>
+<tr>
+<td>Copiar depois</td>
+<td>Copiar entre equipes mantendo históricos separados (E01-UJ-4).</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>Cobertura preliminar</th>
+<th>Recorte responsável</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="#e01-req-01">E01-REQ-01</a> a <a href="#e01-req-19">E01-REQ-19</a>, <a href="#e01-req-28">E01-REQ-28</a>, <a href="#e01-req-37">E01-REQ-37</a> a <a href="#e01-req-41">E01-REQ-41</a>, <a href="#e01-req-46">E01-REQ-46</a> a <a href="#e01-req-48">E01-REQ-48</a>, <a href="#e01-req-50">E01-REQ-50</a> a <a href="#e01-req-57">E01-REQ-57</a> e <a href="#e01-req-61">E01-REQ-61</a> a <a href="#e01-req-64">E01-REQ-64</a>; INV-1 e INV-3</td>
+<td>Construir e pré-visualizar</td>
+</tr>
+<tr>
+<td><a href="#e01-req-20">E01-REQ-20</a> a <a href="#e01-req-27">E01-REQ-27</a>, <a href="#e01-req-42">E01-REQ-42</a>, <a href="#e01-req-44">E01-REQ-44</a>, <a href="#e01-req-45">E01-REQ-45</a>, <a href="#e01-req-49">E01-REQ-49</a>, <a href="#e01-req-59">E01-REQ-59</a> e <a href="#e01-req-60">E01-REQ-60</a></td>
+<td>Proteger alterações concorrentes</td>
+</tr>
+<tr>
+<td><a href="#e01-req-29">E01-REQ-29</a> a <a href="#e01-req-33">E01-REQ-33</a> e <a href="#e01-req-43">E01-REQ-43</a>; INV-8 e INV-10 a INV-12</td>
+<td>Publicar e revisar depois</td>
+</tr>
+<tr>
+<td><a href="#e01-req-34">E01-REQ-34</a>, <a href="#e01-req-35">E01-REQ-35</a> e <a href="#e01-req-58">E01-REQ-58</a>; INV-14</td>
+<td>Copiar depois</td>
+</tr>
+<tr>
+<td><a href="#e01-req-36">E01-REQ-36</a> (OKR-1)</td>
+<td>Construir e pré-visualizar</td>
+</tr>
+</tbody>
+</table>
+</div></section><section class="panel" id="open-questions"><h2>Questões abertas</h2><div class="content"><ul>
+<li><strong>E01-OQ-1 — Detalhes de publicação e cópia:</strong> Quais regras adicionais são necessárias para as entregas posteriores? Responsável: produto; necessárias antes do detalhamento dessas entregas.</li>
+<li><strong>E01-OQ-2 — Escala visual:</strong> A escala de espaçamento de 4 px é compatível com o frontend? Responsável: design e frontend; necessária durante a integração visual.</li>
+</ul>
+</div></section></main></div>
+<footer>Documento principal: <a href="prd-epic-cadastro-formularios.md">abrir Markdown</a>. A versão HTML apresenta o mesmo contrato.</footer>
+<script>
+const search = document.getElementById('requirement-search');
+const requirements = [...document.querySelectorAll('[data-requirement]')];
+const status = document.getElementById('search-status');
+search.addEventListener('input', () => {
+  const query = search.value.toLocaleLowerCase('pt-BR').trim();
+  let visible = 0;
+  for (const item of requirements) {
+    const show = item.textContent.toLocaleLowerCase('pt-BR').includes(query);
+    item.hidden = !show;
+    if (show) visible++;
+  }
+  status.textContent = query ? `${visible} de ${requirements.length} requisitos` : '';
+});
+</script></body></html>

@@ -2,7 +2,9 @@ package com.ntr.MSForm.forms;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import com.ntr.MSForm.people.Person;
@@ -50,10 +52,17 @@ public class FormService {
 	public List<FormSummaryResponse> list(long teamId, long userId, List<String> roles) {
 		Team team = teamRepository.findById(teamId).orElseThrow(FormAccessException::new);
 		requireReadAccess(team, userId, roles);
-		return formRepository.findAllByTeam_Id(teamId).stream()
-				.map(form -> draftRepository.findById(form.getId())
-						.map(draft -> toSummary(form, draft))
-						.orElse(null))
+		List<Form> forms = formRepository.findAllByTeam_Id(teamId);
+		if (forms.isEmpty()) {
+			return List.of();
+		}
+		Map<UUID, FormDraft> draftsByFormId = new HashMap<>();
+		draftRepository.findAllByFormIdIn(forms.stream().map(Form::getId).toList())
+				.forEach(draft -> draftsByFormId.put(draft.getFormId(), draft));
+		return forms.stream()
+				.map(form -> draftsByFormId.containsKey(form.getId())
+						? toSummary(form, draftsByFormId.get(form.getId()))
+						: null)
 				.filter(java.util.Objects::nonNull)
 				.toList();
 	}
@@ -66,11 +75,11 @@ public class FormService {
 			List<String> roles) {
 		Team team = teamRepository.findById(teamId).orElseThrow(FormAccessException::new);
 		requireReadAccess(team, userId, roles);
-		Form form = formRepository.findById(formId).orElseThrow(FormAccessException::new);
+		Form form = formRepository.findById(formId).orElseThrow(FormNotFoundException::new);
 		if (!form.getTeam().getId().equals(teamId)) {
-			throw new FormAccessException();
+			throw new FormNotFoundException();
 		}
-		FormDraft draft = draftRepository.findById(formId).orElseThrow(FormAccessException::new);
+		FormDraft draft = draftRepository.findById(formId).orElseThrow(FormNotFoundException::new);
 		return new DraftSnapshot(toResponse(form, draft), etag(draft));
 	}
 

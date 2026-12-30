@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MS Form — Estruturas do editor</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font: 14px/1.45 Inter, ui-sans-serif, system-ui, sans-serif;
+      color: #3d4956;
+      background: #f3f5f6;
+      --blue: #1d8dc1;
+      --blue-deep: #1f6f90;
+      --yellow: #f0ce3d;
+      --line: #dce2e5;
+      --muted: #78838b;
+      --card: #fff;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 60px;
+      padding: 0 28px;
+      color: #fff;
+      background: linear-gradient(110deg, var(--blue), var(--blue-deep));
+    }
+    .brand { font-size: 19px; font-weight: 750; letter-spacing: -.5px; }
+    .brand span { color: var(--yellow); }
+    .head-note { opacity: .85; font-size: 12px; }
+    main { max-width: 1500px; margin: auto; padding: 28px; }
+    .intro { margin-bottom: 20px; }
+    .eyebrow { color: var(--blue-deep); font-size: 11px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; }
+    h1 { margin: 4px 0; color: #263d4c; font-size: 25px; }
+    .intro p { margin: 4px 0 0; color: var(--muted); }
+    .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .option {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 6px 20px rgb(34 56 68 / 5%);
+    }
+    .option-head { min-height: 90px; padding: 17px 18px 12px; border-bottom: 1px solid var(--line); }
+    .option-head h2 { margin: 0 0 5px; color: #263d4c; font-size: 16px; }
+    .option-head p { margin: 0; color: var(--muted); font-size: 12px; }
+    .mock { min-height: 458px; padding: 15px; background: #f8f8f8; }
+    .mock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 11px; color: var(--muted); font-size: 10px; }
+    .pill { padding: 4px 7px; border: 1px solid #dfe4e6; border-radius: 999px; background: white; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 30px; padding: 0 10px; border: 1px solid var(--blue);
+      border-radius: 6px; color: white; background: var(--blue-deep);
+      font: inherit; font-size: 10px; font-weight: 700;
+    }
+    .button-light { color: var(--blue-deep); background: white; }
+    .paper { padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .paper + .paper { margin-top: 9px; }
+    .title-field { border-top: 5px solid var(--blue); }
+    .field-title { height: 23px; margin-bottom: 8px; border-bottom: 1px solid #cbd4d8; color: #697780; font-size: 12px; }
+    .field-desc { color: #8a969d; font-size: 10px; }
+    .section-row { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 8px; color: #65737c; font-size: 10px; font-weight: 700; }
+    .question { position: relative; border-left: 3px solid var(--blue); }
+    .question-edit { border-left: 3px solid var(--blue); }
+    .q-title { margin-bottom: 10px; color: #364c5a; font-weight: 650; font-size: 11px; }
+    .q-kind { color: #859199; font-weight: 400; }
+    .edit-label { margin: 8px 0 3px; color: #77848b; font-size: 9px; font-weight: 650; }
+    .edit-field { padding: 6px 7px; border: 1px solid #dfe4e6; border-radius: 4px; color: #55656e; background: #fff; font-size: 9px; }
+    .answer { height: 22px; border-bottom: 1px solid #dfe4e6; color: #9aa4aa; font-size: 10px; }
+    .choice { display: flex; align-items: center; gap: 7px; margin-top: 7px; color: #738089; font-size: 10px; }
+    .radio, .check { width: 11px; height: 11px; border: 1px solid #9aa8ae; border-radius: 50%; }
+    .check { border-radius: 3px; }
+    .toolbar { display: flex; justify-content: center; gap: 5px; margin-top: 9px; }
+    .tool { display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-deep); background: white; font-size: 15px; }
+    .two-col { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; min-height: 428px; }
+    .section-nav { padding: 8px 6px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+    .section-nav strong { display: block; margin: 2px 3px 8px; color: #6f7b82; font-size: 9px; }
+    .section-nav div { padding: 6px 4px; border-radius: 4px; color: #79858c; font-size: 9px; }
+    .section-nav .active { color: #155e7c; background: #e8f4f8; font-weight: 700; }
+    .canvas { min-width: 0; }
+    .mini-tools { display: flex; gap: 4px; margin: 7px 0; }
+    .mini-tools span { padding: 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--blue-deep); background: white; font-size: 9px; }
+    .step-progress { height: 6px; margin: 10px 0 15px; overflow: hidden; border-radius: 9px; background: #e4e9eb; }
+    .step-progress span { display: block; width: 40%; height: 100%; background: var(--blue); }
+    .step-label { margin-bottom: 8px; color: var(--blue-deep); font-size: 10px; font-weight: 700; }
+    .step-question { min-height: 145px; }
+    .step-actions { display: flex; justify-content: space-between; margin-top: 16px; }
+    .selection {
+      width: 100%; margin-top: 11px; padding: 9px 10px;
+      border: 1px solid var(--line); border-radius: 7px;
+      color: #53636c; background: white; text-align: left; cursor: pointer;
+      font: inherit; font-size: 11px;
+    }
+    .selection:hover, .selection:focus-visible { border-color: var(--blue); outline: 2px solid rgb(29 141 193 / 18%); }
+    .selection[aria-pressed="true"] { border-color: var(--blue); background: #eff8fb; }
+    .selection span { float: right; color: var(--blue-deep); font-size: 10px; font-weight: 700; }
+    @media (max-width: 1050px) {
+      .options { grid-template-columns: 1fr; }
+      .mock { min-height: 0; }
+      main { padding: 20px; }
+    }
+    @media (max-width: 520px) {
+      header { padding: 0 16px; }
+      .head-note { max-width: 150px; text-align: right; }
+      main { padding: 16px 12px; }
+      .two-col { grid-template-columns: 78px minmax(0, 1fr); }
+      .option-head { min-height: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">MS<span>.</span> Form</div>
+    <div class="head-note">Rascunho · Cadastro de formulário</div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="eyebrow">E01 · Primeira entrega</div>
+      <h1>Como organizar o editor?</h1>
+      <p>Três wireframes para criar um formulário de cinco seções e chegar à prévia.</p>
+    </div>
+    <div class="options">
+      <article class="option">
+        <div class="option-head">
+          <h2>1. Tela contínua</h2>
+          <p>Uma página vertical, familiar ao Google Forms. Visão do formulário inteiro.</p>
+        </div>
+        <div class="mock">
+          <div class="mock-top"><span>Formulários / Novo formulário</span><span><button class="button">Salvar rascunho</button> <button class="button button-light">Pré-visualizar</button></span></div>
+          <div class="paper title-field">
+            <div class="field-title">Inspeção de equipamento</div>
+            <div class="field-desc">Descrição do formulário</div>
+          </div>
+          <div class="section-row"><span>Seção 1 de 5 · Identificação</span><span>⋮</span></div>
+          <div class="paper question">
+            <div class="q-title">Qual equipamento foi inspecionado? <span class="q-kind">· Resposta curta</span></div>
+            <div class="answer">Sua resposta</div>
+          </div>
+          <div class="paper question">
+            <div class="q-title">Condição geral <span class="q-kind">· Escolha única</span></div>
+            <div class="choice"><i class="radio"></i> Adequada</div>
+            <div class="choice"><i class="radio"></i> Precisa de atenção</div>
+          </div>
+          <div class="toolbar"><span class="tool">+</span><span class="tool">T</span><span class="tool">▤</span><span class="tool">▧</span></div>
+          <div class="paper" style="margin-top:10px;text-align:center;color:#1f6f90;font-size:10px">+ Adicionar seção</div>
+        </div>
+        <button class="selection" aria-pressed="false">Escolher estrutura contínua <span>Selecionar</span></button>
+      </article>
+      <article class="option">
+        <div class="option-head">
+          <h2>2. Índice + editor</h2>
+          <p>Lista lateral de seções para navegar sem perder a visão da estrutura.</p>
+        </div>
+        <div class="mock">
+          <div class="mock-top"><span>Formulários / Novo formulário</span><span><button class="button">Salvar rascunho</button> <button class="button button-light">Pré-visualizar</button></span></div>
+          <div class="two-col">
+            <aside class="section-nav">
+              <strong>SEÇÕES</strong>
+              <div class="active">1 · Identificação</div><div>2 · Inspeção</div><div>3 · Imagens</div><div>4 · Severidade</div><div>5 · Conclusão</div>
+              <div style="color:#1f6f90;font-weight:700">+ Seção</div>
+            </aside>
+            <div class="canvas">
+              <div class="paper title-field">
+                <div class="field-title">Inspeção de equipamento</div>
+                <div class="field-desc">Seção 1 · Identificação</div>
+              </div>
+              <div class="paper question-edit" style="margin-top:8px">
+                <div class="q-title">Editar pergunta</div>
+                <div class="edit-label">Tipo</div><div class="edit-field">Escolha única ▾</div>
+                <div class="edit-label">Enunciado</div><div class="edit-field">Qual a condição do equipamento?</div>
+                <div class="edit-label">Alternativas</div>
+                <div class="choice"><i class="radio"></i> Adequada</div><div class="choice"><i class="radio"></i> Precisa de atenção</div>
+                <div class="choice" style="color:#1f6f90">+ Adicionar alternativa</div>
+                <div class="edit-label"><i class="check"></i> Obrigatória</div>
+              </div>
+              <div class="mini-tools"><span>+ Pergunta</span><span>Imagem</span><span>⋮</span></div>
+              <div class="paper question">
+                <div class="q-title">Local da inspeção <span class="q-kind">· Escolha única</span></div>
+                <div class="choice"><i class="radio"></i> Usina A</div><div class="choice"><i class="radio"></i> Usina B</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <button class="selection" aria-pressed="true">Escolher índice + editor <span>Selecionado</span></button>
+      </article>
+      <article class="option">
+        <div class="option-head">
+          <h2>3. Etapa guiada</h2>
+          <p>Uma seção por vez, com progresso e navegação anterior/próxima.</p>
+        </div>
+        <div class="mock">
+          <div class="mock-top"><span>Formulários / Novo formulário</span><span><button class="button">Salvar rascunho</button> <button class="button button-light">Pré-visualizar</button></span></div>
+          <div class="paper title-field">
+            <div class="field-title">Inspeção de equipamento</div>
+            <div class="field-desc">Alterações não salvas</div>
+          </div>
+          <div class="step-progress"><span></span></div>
+          <div class="step-label">SEÇÃO 2 DE 5 · INSPEÇÃO VISUAL</div>
+          <div class="paper step-question">
+            <div class="q-title">Qual é a condição geral do equipamento?</div>
+            <div class="choice"><i class="radio"></i> Adequada</div>
+            <div class="choice"><i class="radio"></i> Precisa de atenção</div>
+            <div class="choice"><i class="radio"></i> Intervenção necessária</div>
+          </div>
+          <div class="step-actions"><button class="button button-light">Anterior</button><button class="button">Próxima seção</button></div>
+          <div class="paper" style="margin-top:14px;color:#75828a;font-size:10px">A estrutura completa aparece na prévia.</div>
+        </div>
+        <button class="selection" aria-pressed="false">Escolher etapa guiada <span>Selecionar</span></button>
+      </article>
+    </div>
+  </main>
+  <script>
+    const choices = [...document.querySelectorAll('.selection')]
+    choices.forEach((choice) => choice.addEventListener('click', () => {
+      choices.forEach((item) => {
+        item.setAttribute('aria-pressed', String(item === choice))
+        item.querySelector('span').textContent = item === choice ? 'Selecionado' : 'Selecionar'
+      })
+    }))
+  </script>
+</body>
+</html>

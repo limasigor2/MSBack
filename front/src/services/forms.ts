@@ -114,7 +114,9 @@ export async function getDraft(teamId: number, formId: string, accessToken: stri
     { signal },
   )
   const draft = await response.json() as FormDraft
-  return { draft, etag: response.headers.get('ETag') }
+  const etag = response.headers.get('ETag')
+  if (!etag) throw new FormError('A API não retornou a versão atual do rascunho.')
+  return { draft, etag }
 }
 
 export async function saveDraft(
@@ -132,6 +134,13 @@ export async function saveDraft(
     accessToken,
     { method: 'PUT', body: document, headers: header },
   )
-  const draft = await response.json() as FormDraft
-  return { draft, etag: response.headers.get('ETag') }
+  let draft: FormDraft
+  try {
+    draft = await response.json() as FormDraft
+  } catch {
+    throw new FormError('A resposta do salvamento não pôde ser confirmada.')
+  }
+  const etag = response.headers.get('ETag')
+  if (!etag) throw new FormError('A API não confirmou a versão salva do rascunho.')
+  return { draft, etag }
 }

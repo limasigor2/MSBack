@@ -12,7 +12,7 @@ import {
   type TeamSummary,
 } from './services/teams'
 import FormEditor from './FormEditor'
-import { listForms, type FormSummary } from './services/forms'
+import { FormError, listForms, type FormSummary } from './services/forms'
 
 interface TeamDetailProps {
   summary: TeamSummary
@@ -83,6 +83,10 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
       .then(setForms)
       .catch((cause) => {
         if (!controller.signal.aborted) {
+          if (cause instanceof FormError && cause.status === 401) {
+            sessionInvalid.current()
+            return
+          }
           setFormsError(cause instanceof Error ? cause.message : 'Não foi possível carregar os formulários.')
         }
       })
