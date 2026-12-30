@@ -441,6 +441,18 @@ class TeamApiIntegrationTests {
 		assertThat(renamed).isNotNull();
 		assertThat(renamed.name()).isEqualTo("Renamed by Manager");
 
+		TeamResponse managerRead = restTestClient.get()
+				.uri("/api/teams/" + created.id())
+				.headers(headers -> headers.addAll(actingHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(TeamResponse.class)
+				.getResponseBody();
+		assertThat(managerRead).isNotNull();
+		assertThat(managerRead.employees()).extracting(teamPerson -> teamPerson.id()).containsExactly(employee.getId());
+		assertThat(managerRead.managers()).extracting(teamPerson -> teamPerson.id())
+				.containsExactlyInAnyOrder(actingManager.getId(), otherManager.getId());
+
 		String lookup = restTestClient.get()
 				.uri("/api/employees/lookup?search=active")
 				.headers(headers -> headers.addAll(actingHeaders))

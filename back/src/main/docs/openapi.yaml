@@ -611,7 +611,7 @@ paths:
         - bearerAuth: []
       responses:
         "200":
-          description: Equipe ativa completa para administrador; equipe ativa ou inativa resumida para gestor associado
+          description: Equipe completa (com membros) para administrador e para gestor associado a equipe ativa; resumida para funcionário associado a equipe ativa e para gestor associado a equipe inativa
           content:
             application/json:
               schema:

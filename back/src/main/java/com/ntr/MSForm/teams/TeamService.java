@@ -100,7 +100,10 @@ public class TeamService {
 			}
 			throw new TeamAccessException();
 		}
-		if ((manager || employee) && associated) {
+		if (manager && associated) {
+			return toResponse(team);
+		}
+		if (employee && associated) {
 			return new TeamSummaryResponse(team.getId(), team.getName(), true);
 		}
 		throw new TeamAccessException();
