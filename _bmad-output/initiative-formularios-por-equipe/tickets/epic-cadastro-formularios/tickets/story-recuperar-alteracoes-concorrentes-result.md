@@ -49,7 +49,7 @@ Comandos após a última edição de código:
 
 ## Limite conhecido
 
-A sessão expira em 900 s (`TokenService.java:18`). Na expiração, ou em uma resposta `401`, o app volta ao login e o editor perde o trabalho e as referências sem confirmação. Isso contraria o limite "nem descarta snapshots locais sem confirmação" e E01-REQ-59 no caso `401`. O comportamento é anterior a esta story, lido no código e não exercitado no navegador. A decisão está pendente com o usuário.
+A sessão expira em 900 s (`TokenService.java:18`). Na expiração, ou em uma resposta `401`, o app volta ao login e o editor perde o trabalho e as referências sem confirmação. Isso contraria o limite "nem descarta snapshots locais sem confirmação" e E01-REQ-59 no caso `401`. O comportamento é anterior a esta story, lido no código e não exercitado no navegador. O usuário decidiu adiar; registrado em [deferred-work.md](../../../../epic-gestao-de-times-via-api-rest/deferred-work.md).
 
 ## Review
 
