@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPerson, PersonError, type PersonRole } from './services/people'
 import TeamDetail from './TeamDetail'
 import type { TeamSummary } from './services/teams'
+import { requestExit } from './exitGuard'
 import './PeopleAdmin.css'
 
 const roleLabels: Record<PersonRole, string> = {
@@ -134,10 +135,10 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <p className="admin-nav-label">ADMINISTRAÇÃO</p>
-          <button type="button" className={section === 'people' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => {
+          <button type="button" className={section === 'people' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => requestExit(() => {
             setSection('people')
             setSelectedTeam(null)
-          }}>
+          })}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="9" cy="8" r="3" />
               <path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19M16 5.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V19" />
@@ -157,6 +158,7 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
             selectedTeam ? (
               <TeamDetail
                 key={selectedTeam.id}
+                formsOnly
                 summary={selectedTeam}
                 accessToken={accessToken}
                 onBack={() => setSelectedTeam(null)}

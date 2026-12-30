@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import PeopleAdmin from './PeopleAdmin'
 import TeamDashboard from './TeamDashboard'
+import { requestExit } from './exitGuard'
 import { getSessionRoles, login, LoginError, type AuthSession } from './services/auth'
 import './App.css'
 
@@ -95,7 +96,7 @@ function App() {
     return (
       <Dashboard
         accessToken={session.accessToken}
-        onLogout={logout}
+        onLogout={() => requestExit(logout)}
         onAccessDenied={() => setAccessDenied(true)}
         onSessionInvalid={() => {
           setSession(null)

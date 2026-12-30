@@ -9,6 +9,7 @@ import {
   type FormSection,
   type QuestionType,
 } from './services/forms'
+import { setExitGuard } from './exitGuard'
 import './FormEditor.css'
 
 interface FormEditorProps {
@@ -114,7 +115,7 @@ type DraftSaveOutcome =
 
 function ConflictDocumentView({ label, document }: { label: string; document: FormDocument }) {
   return (
-    <details className="form-conflict-reference">
+    <details className="form-conflict-reference" open>
       <summary>{label}</summary>
       <p><strong>Título:</strong> {document.title || 'Sem título'}</p>
       <p><strong>Descrição:</strong> {document.description || 'Sem descrição'}</p>
@@ -185,10 +186,10 @@ function FormEditor({
   const [preview, setPreview] = useState(false)
   const [activeSection, setActiveSection] = useState(0)
   const [activeQuestion, setActiveQuestion] = useState(0)
-  const [exitDialog, setExitDialog] = useState(false)
+  const [pendingExit, setPendingExit] = useState<(() => void) | null>(null)
   const [conflictReference, setConflictReference] = useState<FormDocument | null>(null)
   const conflictReferenceRef = useRef<FormDocument | null>(null)
-  const [reappliedReference, setReappliedReference] = useState<FormDocument | null>(null)
+  const [reappliedReferences, setReappliedReferences] = useState<FormDocument[]>([])
   const [conflictLoading, setConflictLoading] = useState(false)
   const [conflictLoadError, setConflictLoadError] = useState('')
   const savingRef = useRef(false)
@@ -197,6 +198,7 @@ function FormEditor({
   const dirty = savedDocument
     ? JSON.stringify(document) !== JSON.stringify(savedDocument)
     : JSON.stringify(document) !== JSON.stringify(initialDocument)
+  const hasLocalWork = dirty || conflictReference !== null
 
   function setWorkingDocument(next: FormDocument) {
     documentRef.current = next
@@ -211,6 +213,20 @@ function FormEditor({
   useEffect(() => {
     sessionInvalid.current = onSessionInvalid
   })
+
+  useEffect(() => {
+    if (!hasLocalWork) return
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', warnBeforeUnload)
+    const clearExitGuard = setExitGuard((proceed) => {
+      setPreview(false)
+      setPendingExit(() => proceed)
+    })
+    return () => {
+      window.removeEventListener('beforeunload', warnBeforeUnload)
+      clearExitGuard()
+    }
+  }, [hasLocalWork])
 
   useEffect(() => {
     if (!existingFormId) return
@@ -328,34 +344,38 @@ function FormEditor({
     setSavedDocument(latest)
     setEtag(current.etag)
     setSaved(true)
+    setActiveSection((index) => Math.min(index, latest.sections.length - 1))
+    setActiveQuestion(0)
   }
 
-  function preserveConflictReference(localDocument: FormDocument) {
+  function preserveConflictReference() {
+    const local = documentRef.current
     const original = conflictReferenceRef.current
     if (!original) {
-      setConflictReferenceValue(localDocument)
-    } else if (!sameDocument(original, localDocument)) {
-      setReappliedReference(localDocument)
+      setConflictReferenceValue(local)
+      return
     }
+    // Sem edições sobre a base não há trabalho reaplicado, apenas o conteúdo do servidor.
+    if (sameDocument(local, savedDocument ?? initialDocument) || sameDocument(local, original)) return
+    setReappliedReferences((references) =>
+      references.some((reference) => sameDocument(reference, local)) ? references : [...references, local],
+    )
   }
 
   function showConflict(current: { draft: FormDraft; etag: string }) {
-    preserveConflictReference(documentRef.current)
+    preserveConflictReference()
     setConflictLoadError('')
-    setExitDialog(false)
+    setPendingExit(null)
     applyCurrentDraft(current)
     setSaveError('O rascunho mudou em outra sessão. A versão mais recente está aberta para edição; compare e reaplique suas alterações locais.')
   }
 
   async function retryConflictLoad() {
-    if (conflictLoading) return
-    preserveConflictReference(documentRef.current)
+    if (conflictLoading || savingRef.current) return
     setConflictLoading(true)
     setConflictLoadError('')
     try {
-      const current = await getDraft(teamId, formId, accessToken)
-      preserveConflictReference(documentRef.current)
-      applyCurrentDraft(current)
+      showConflict(await getDraft(teamId, formId, accessToken))
     } catch (error) {
       if (error instanceof FormError && error.status === 401) sessionInvalid.current()
       setConflictLoadError(error instanceof FormError ? error.message : 'Não foi possível carregar a versão mais recente.')
@@ -364,7 +384,7 @@ function FormEditor({
     }
   }
 
-  async function handleSave(exitAfterSave = false) {
+  async function handleSave(exitAfterSave: (() => void) | null = null) {
     if (savingRef.current || conflictLoading) return
     const snapshot = documentRef.current
     savingRef.current = true
@@ -375,8 +395,8 @@ function FormEditor({
       if (outcome.type === 'conflict') {
         showConflict(outcome)
       } else if (outcome.type === 'conflict-unavailable') {
-        preserveConflictReference(documentRef.current)
-        setExitDialog(false)
+        preserveConflictReference()
+        setPendingExit(null)
         setSaved(false)
         setConflictLoadError(
           outcome.error instanceof FormError
@@ -389,12 +409,15 @@ function FormEditor({
         setSavedDocument(snapshot)
         const unchanged = sameDocument(documentRef.current, snapshot)
         setSaved(unchanged)
+        setConflictLoadError('')
         if (exitAfterSave && unchanged) {
-          setExitDialog(false)
-          onBack()
+          setPendingExit(null)
+          exitAfterSave()
         } else if (exitAfterSave) {
-          setExitDialog(true)
+          setPendingExit(() => exitAfterSave)
           setSaveError('Há alterações feitas durante o salvamento. Revise-as antes de sair.')
+        } else if (unchanged && !conflictReferenceRef.current) {
+          setPendingExit(null)
         }
       }
     } catch (error) {
@@ -411,14 +434,14 @@ function FormEditor({
   }
 
   function handleBack() {
-    if (dirty || conflictReferenceRef.current) setExitDialog(true)
+    if (hasLocalWork) setPendingExit(() => onBack)
     else onBack()
   }
 
   function discardConflictReference() {
     if (!window.confirm('Descartar a referência local de recuperação?')) return
     setConflictReferenceValue(null)
-    setReappliedReference(null)
+    setReappliedReferences([])
   }
 
   async function handleImage(
@@ -575,22 +598,23 @@ function FormEditor({
         <section className="form-conflict" aria-labelledby="conflict-title">
           <h2 id="conflict-title">O rascunho mudou em outra sessão</h2>
           <p>
-            A versão salva mais recente está aberta para edição abaixo. Compare-a com seu trabalho local
-            e reaplique manualmente as alterações desejadas antes de salvar.
+            {conflictLoading || conflictLoadError
+              ? 'A versão salva mais recente ainda não foi carregada. Seu conteúdo local continua no editor.'
+              : 'A versão salva mais recente está aberta para edição abaixo. Compare-a com seu trabalho local e reaplique manualmente as alterações desejadas antes de salvar.'}
           </p>
           {conflictLoading && <p role="status">Carregando a versão mais recente...</p>}
           {conflictLoadError && (
             <div role="alert">
               <p>{conflictLoadError}</p>
-              <button type="button" className="form-button form-button--secondary" onClick={retryConflictLoad} disabled={conflictLoading}>
+              <button type="button" className="form-button form-button--secondary" onClick={retryConflictLoad} disabled={saving || conflictLoading}>
                 Tentar carregar a versão atual
               </button>
             </div>
           )}
           <ConflictDocumentView label="Sua versão local original" document={conflictReference} />
-          {reappliedReference && (
-            <ConflictDocumentView label="Seu trabalho reaplicado mais recente" document={reappliedReference} />
-          )}
+          {reappliedReferences.map((reference, index) => (
+            <ConflictDocumentView key={index} label={`Seu trabalho reaplicado (${index + 1})`} document={reference} />
+          ))}
           <button type="button" className="form-button form-button--danger" onClick={discardConflictReference}>
             Descartar referência local
           </button>
@@ -743,25 +767,29 @@ function FormEditor({
         </div>
       </div>
 
-      {exitDialog && (
+      {pendingExit && (
         <div className="form-dialog-backdrop" role="presentation">
           <section className="form-dialog" role="dialog" aria-modal="true" aria-labelledby="exit-title">
-            <h2 id="exit-title">Há alterações não salvas</h2>
+            <h2 id="exit-title">{dirty ? 'Há alterações não salvas' : 'Há uma referência local de recuperação'}</h2>
             <p>
-              {conflictReference
-                ? 'Salve suas alterações, descarte o trabalho local e a referência, ou continue editando.'
-                : 'Salve, descarte as alterações ou continue editando.'}
+              {!conflictReference
+                ? 'Salve, descarte as alterações ou continue editando.'
+                : dirty
+                  ? 'Ao sair, a referência local de recuperação será descartada, mesmo que você salve.'
+                  : 'Ao sair, a referência local de recuperação será descartada.'}
             </p>
             <div>
               {dirty && (
-                <button type="button" className="form-button" onClick={() => handleSave(true)} disabled={saving || conflictLoading}>
+                <button type="button" className="form-button" onClick={() => handleSave(pendingExit)} disabled={saving || conflictLoading}>
                   Salvar e sair
                 </button>
               )}
-              <button type="button" className="form-button form-button--danger" onClick={onBack} disabled={saving}>
-                {conflictReference ? 'Descartar trabalho e referência e sair' : 'Descartar alterações e sair'}
+              <button type="button" className="form-button form-button--danger" onClick={() => pendingExit()} disabled={saving}>
+                {!conflictReference
+                  ? 'Descartar alterações e sair'
+                  : dirty ? 'Descartar trabalho e referência e sair' : 'Descartar referência e sair'}
               </button>
-              <button type="button" className="form-button form-button--secondary" onClick={() => setExitDialog(false)} disabled={saving}>
+              <button type="button" className="form-button form-button--secondary" onClick={() => setPendingExit(null)} disabled={saving}>
                 Continuar editando
               </button>
             </div>

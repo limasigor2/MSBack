@@ -20,9 +20,11 @@ interface TeamDetailProps {
   onBack: () => void
   onChange: (team: TeamSummary) => void
   onSessionInvalid: () => void
+  // A gestão de funcionários é exclusiva de gerentes; a API a nega à administração.
+  formsOnly?: boolean
 }
 
-function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }: TeamDetailProps) {
+function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid, formsOnly = false }: TeamDetailProps) {
   const { id } = summary
   const [team, setTeam] = useState<Team | null>(null)
   const [employees, setEmployees] = useState<Employee[] | null>(null)
@@ -52,7 +54,7 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
   }
 
   useEffect(() => {
-    if (!summary.active) return
+    if (!summary.active || formsOnly) return
 
     const controller = new AbortController()
     Promise.all([
@@ -67,7 +69,7 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
         if (!controller.signal.aborted) showError(cause)
       })
     return () => controller.abort()
-  }, [id, summary.active, accessToken])
+  }, [id, summary.active, formsOnly, accessToken])
 
   useEffect(() => {
     refreshForms()
@@ -258,15 +260,17 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
     )
   }
 
-  if (!summary.active) {
+  if (!summary.active || formsOnly) {
     return (
       <>
         {backButton}
         <section className="manager-card">
           <h1 className="team-title">{summary.name}</h1>
-          <p className="team-muted">
-            Este time foi excluído. Somente um administrador pode restaurá-lo.
-          </p>
+          {!summary.active && (
+            <p className="team-muted">
+              Este time foi excluído. Somente um administrador pode restaurá-lo.
+            </p>
+          )}
           <button type="button" className="team-button" onClick={() => setView('forms')}>
             Ver formulários
           </button>

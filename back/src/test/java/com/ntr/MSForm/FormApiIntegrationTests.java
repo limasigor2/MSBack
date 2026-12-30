@@ -12,6 +12,9 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 import java.util.zip.CRC32;
 import java.util.zip.DeflaterOutputStream;
 
@@ -149,6 +152,62 @@ class FormApiIntegrationTests {
 				.headers(headers -> headers.addAll(managerHeaders))
 				.exchange()
 				.expectStatus().isNotFound();
+	}
+
+	@Test
+	void concurrentWritesFromTheSameRevisionCommitOnlyOne() {
+		for (int attempt = 0; attempt < 10; attempt++) {
+			String draftUri = "/api/teams/" + team.getId() + "/forms/" + UUID.randomUUID() + "/draft";
+			String etag = client.put()
+					.uri(draftUri)
+					.headers(headers -> headers.addAll(managerHeaders))
+					.header(HttpHeaders.IF_NONE_MATCH, "*")
+					.contentType(MediaType.APPLICATION_JSON)
+					.body(Map.of("document", Map.of("title", "base", "sections", List.of())))
+					.exchange()
+					.expectStatus().isCreated()
+					.returnResult(String.class)
+					.getResponseHeaders()
+					.getETag();
+
+			CyclicBarrier start = new CyclicBarrier(2);
+			List<CompletableFuture<Integer>> writes = List.of("primeira", "segunda").stream()
+					.map(title -> CompletableFuture.supplyAsync(() -> {
+						awaitBarrier(start);
+						return client.put()
+								.uri(draftUri)
+								.headers(headers -> headers.addAll(managerHeaders))
+								.header(HttpHeaders.IF_MATCH, etag)
+								.contentType(MediaType.APPLICATION_JSON)
+								.body(Map.of("document", Map.of("title", title, "sections", List.of())))
+								.exchange()
+								.returnResult(String.class)
+								.getStatus()
+								.value();
+					}))
+					.toList();
+			List<Integer> statuses = writes.stream().map(CompletableFuture::join).toList();
+
+			assertThat(statuses).containsExactlyInAnyOrder(200, 412);
+			String saved = client.get()
+					.uri(draftUri)
+					.headers(headers -> headers.addAll(managerHeaders))
+					.exchange()
+					.expectStatus().isOk()
+					.returnResult(String.class)
+					.getResponseBody();
+			assertThat(saved)
+					.contains(statuses.get(0) == 200 ? "primeira" : "segunda")
+					.contains("\"status\":\"DRAFT\"");
+		}
+	}
+
+	private static void awaitBarrier(CyclicBarrier barrier) {
+		try {
+			barrier.await(10, TimeUnit.SECONDS);
+		} catch (Exception exception) {
+			throw new IllegalStateException(exception);
+		}
 	}
 
 	@Test
