@@ -1,0 +1,200 @@
+package com.ntr.MSForm;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import com.ntr.MSForm.auth.api.LoginRequest;
+import com.ntr.MSForm.auth.api.TokenResponse;
+import com.ntr.MSForm.people.Person;
+import com.ntr.MSForm.people.PersonRepository;
+import com.ntr.MSForm.people.PersonRole;
+import com.ntr.MSForm.teams.Team;
+import com.ntr.MSForm.teams.TeamMembership;
+import com.ntr.MSForm.teams.TeamMembershipRepository;
+import com.ntr.MSForm.teams.TeamRepository;
+import com.ntr.MSForm.forms.FormRepository;
+import com.ntr.MSForm.forms.FormDraftRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.client.RestTestClient;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@ActiveProfiles("test")
+class FormApiIntegrationTests {
+
+	@LocalServerPort
+	private int port;
+
+	@Autowired private PersonRepository personRepository;
+	@Autowired private TeamRepository teamRepository;
+	@Autowired private TeamMembershipRepository membershipRepository;
+	@Autowired private FormRepository formRepository;
+	@Autowired private FormDraftRepository draftRepository;
+	@Autowired private PasswordEncoder passwordEncoder;
+
+	private RestTestClient client;
+	private Person manager;
+	private Team team;
+	private HttpHeaders managerHeaders;
+
+	@BeforeEach
+	void setUp() {
+		client = RestTestClient.bindToServer().baseUrl("http://localhost:" + port).build();
+		draftRepository.deleteAll();
+		formRepository.deleteAll();
+		membershipRepository.deleteAll();
+		teamRepository.deleteAll();
+		personRepository.deleteAll();
+
+		manager = personRepository.save(new Person(
+				"Manager", "form-manager@example.com", "555-1000",
+				PersonRole.MANAGER, passwordEncoder.encode("manager-password")));
+		team = teamRepository.save(new Team("Equipe Alfa", true));
+		membershipRepository.save(new TeamMembership(manager, team));
+		managerHeaders = authenticatedHeaders("form-manager@example.com", "manager-password");
+	}
+
+	@Test
+	void createListReloadUpdateAndRejectStaleConditionalWrite() {
+		UUID formId = UUID.randomUUID();
+		Map<String, Object> document = Map.of(
+				"title", "",
+				"description", "Descrição",
+				"sections", List.of(Map.of(
+						"id", UUID.randomUUID().toString(),
+						"title", "Seção",
+						"questions", List.of(Map.of(
+								"id", UUID.randomUUID().toString(),
+								"type", "TEXT",
+								"prompt", "Observação",
+								"required", false,
+								"options", List.of(),
+								"scaleLabels", List.of())))));
+
+		RestTestClient.ResponseSpec created = client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_NONE_MATCH, "*")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", document))
+				.exchange()
+				.expectStatus().isCreated();
+
+		String etag = created.returnResult(String.class).getResponseHeaders().getETag();
+		assertThat(etag).isNotNull();
+
+		String list = client.get()
+				.uri("/api/teams/" + team.getId() + "/forms")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(String.class)
+				.getResponseBody();
+		assertThat(list).contains("Sem título").contains(formId.toString());
+
+		Map<String, Object> updated = Map.of(
+				"title", "Avaliação",
+				"description", "Descrição",
+				"sections", document.get("sections"));
+		RestTestClient.ResponseSpec updatedResponse = client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_MATCH, etag)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", updated))
+				.exchange()
+				.expectStatus().isOk();
+		String newEtag = updatedResponse.returnResult(String.class).getResponseHeaders().getETag();
+		assertThat(newEtag).isNotEqualTo(etag);
+
+		client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_MATCH, etag)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", document))
+				.exchange()
+				.expectStatus().isEqualTo(412);
+
+		client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + UUID.randomUUID() + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", document))
+				.exchange()
+				.expectStatus().isEqualTo(428);
+	}
+
+	@Test
+	void inactiveTeamRejectsWritesAndOversizedImageKeepsNoDraft() {
+		team.setActive(false);
+		teamRepository.save(team);
+		UUID formId = UUID.randomUUID();
+		Map<String, Object> document = Map.of("title", "Avaliação", "description", "", "sections", List.of());
+
+		client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + formId + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_NONE_MATCH, "*")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", document))
+				.exchange()
+				.expectStatus().isForbidden()
+				.expectBody()
+				.jsonPath("$.error").isEqualTo("team_inactive");
+
+		team.setActive(true);
+		teamRepository.save(team);
+		byte[] pngBytes = new byte[1_048_577];
+		Map<String, Object> oversizedImage = Map.of(
+				"title", "Imagem",
+				"description", "",
+				"sections", List.of(Map.of(
+						"id", "section",
+						"title", "",
+						"questions", List.of(Map.of(
+								"id", "question",
+								"type", "IMAGE",
+								"prompt", "",
+								"required", false,
+								"promptImage", Map.of(
+										"mediaType", "image/png",
+										"dataBase64", Base64.getEncoder().encodeToString(pngBytes)),
+								"options", List.of(),
+								"scaleLabels", List.of())))));
+		client.put()
+				.uri("/api/teams/" + team.getId() + "/forms/" + UUID.randomUUID() + "/draft")
+				.headers(headers -> headers.addAll(managerHeaders))
+				.header(HttpHeaders.IF_NONE_MATCH, "*")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(Map.of("document", oversizedImage))
+				.exchange()
+				.expectStatus().isBadRequest();
+		assertThat(formRepository.count()).isZero();
+	}
+
+	private HttpHeaders authenticatedHeaders(String email, String password) {
+		TokenResponse token = client.post()
+				.uri("/api/auth/login")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(new LoginRequest(email, password))
+				.exchange()
+				.expectStatus().isOk()
+				.returnResult(TokenResponse.class)
+				.getResponseBody();
+		HttpHeaders headers = new HttpHeaders();
+		headers.setBearerAuth(token.accessToken());
+		return headers;
+	}
+}

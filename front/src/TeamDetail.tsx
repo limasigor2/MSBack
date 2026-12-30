@@ -11,6 +11,8 @@ import {
   type Team,
   type TeamSummary,
 } from './services/teams'
+import FormEditor from './FormEditor'
+import { listForms, type FormSummary } from './services/forms'
 
 interface TeamDetailProps {
   summary: TeamSummary
@@ -29,6 +31,11 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [isBusy, setIsBusy] = useState(false)
+  const [forms, setForms] = useState<FormSummary[] | null>(null)
+  const [formsError, setFormsError] = useState('')
+  const [view, setView] = useState<'detail' | 'forms' | 'editor'>('detail')
+  const [editorFormId, setEditorFormId] = useState<string | undefined>()
+  const formsRequest = useRef<AbortController | null>(null)
   const busy = useRef(false)
   const sessionInvalid = useRef(onSessionInvalid)
 
@@ -61,6 +68,25 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
       })
     return () => controller.abort()
   }, [id, summary.active, accessToken])
+
+  useEffect(() => {
+    refreshForms()
+    return () => formsRequest.current?.abort()
+  }, [id, summary.active, accessToken])
+
+  function refreshForms() {
+    formsRequest.current?.abort()
+    const controller = new AbortController()
+    formsRequest.current = controller
+    setFormsError('')
+    listForms(id, accessToken, controller.signal)
+      .then(setForms)
+      .catch((cause) => {
+        if (!controller.signal.aborted) {
+          setFormsError(cause instanceof Error ? cause.message : 'Não foi possível carregar os formulários.')
+        }
+      })
+  }
 
   const memberIds = new Set(team?.employees.map((employee) => employee.id))
   const candidates = (employees ?? []).filter((employee) => !memberIds.has(employee.id))
@@ -169,6 +195,65 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
     </button>
   )
 
+  if (view === 'editor') {
+    return (
+      <FormEditor
+        teamId={id}
+        teamName={summary.name}
+        accessToken={accessToken}
+        formId={editorFormId}
+        onBack={() => {
+          refreshForms()
+          setView('forms')
+        }}
+        onSessionInvalid={onSessionInvalid}
+      />
+    )
+  }
+
+  if (view === 'forms') {
+    return (
+      <main className="team-forms-page">
+        <button type="button" className="team-back" onClick={() => setView('detail')}>← Detalhes do time</button>
+        <div className="admin-heading">
+          <p className="admin-eyebrow">GESTÃO / TIMES / FORMULÁRIOS</p>
+          <h1>Formulários de {summary.name}</h1>
+        </div>
+        <p className="manager-message manager-message--error team-error" role="alert">{formsError}</p>
+        <section className="manager-card team-section" aria-labelledby="forms-list-title">
+          <div className="team-forms-heading">
+            <h2 id="forms-list-title">Rascunhos</h2>
+            {summary.active && (
+              <button type="button" className="team-button" onClick={() => {
+                setEditorFormId(undefined)
+                setView('editor')
+              }}>Novo formulário</button>
+            )}
+          </div>
+          {!forms ? (
+            !formsError && <p className="team-muted">Carregando formulários...</p>
+          ) : forms.length === 0 ? (
+            <p className="team-muted">Nenhum formulário nesta equipe.</p>
+          ) : (
+            <ul className="team-list">
+              {forms.map((form) => (
+                <li key={form.id}>
+                  <button type="button" onClick={() => {
+                    setEditorFormId(form.id)
+                    setView('editor')
+                  }}>
+                    <span>{form.title}</span>
+                    <small>Rascunho →</small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </main>
+    )
+  }
+
   if (!summary.active) {
     return (
       <>
@@ -178,6 +263,9 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
           <p className="team-muted">
             Este time foi excluído. Somente um administrador pode restaurá-lo.
           </p>
+          <button type="button" className="team-button" onClick={() => setView('forms')}>
+            Ver formulários
+          </button>
         </section>
       </>
     )
@@ -222,6 +310,16 @@ function TeamDetail({ summary, accessToken, onBack, onChange, onSessionInvalid }
             <p className="team-muted">
               Gerentes: {team.managers.map((manager) => manager.name).join(', ')}
             </p>
+          </section>
+
+          <section className="manager-card team-section" aria-labelledby="team-forms-title">
+            <h2 id="team-forms-title">Formulários</h2>
+            <p className="team-muted">
+              {forms === null ? 'Carregando formulários...' : `${forms.length} rascunho(s) desta equipe`}
+            </p>
+            <button type="button" className="team-button" onClick={() => setView('forms')}>
+              Ver formulários
+            </button>
           </section>
 
           <section className="manager-card team-section" aria-labelledby="team-members-title">

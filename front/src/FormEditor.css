@@ -1,0 +1,349 @@
+.form-editor,
+.form-preview-page,
+.team-forms-page {
+  min-height: 100%;
+  color: #3d4956;
+}
+
+.form-editor-header,
+.form-preview-header,
+.form-section-heading,
+.form-question-heading,
+.form-question-tools,
+.team-forms-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.form-editor-header {
+  width: min(1120px, 100%);
+  margin: 0 auto 16px;
+}
+
+.form-back {
+  border: 0;
+  color: #1f6f90;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.form-editor-header .form-kicker {
+  margin: 8px 0 0;
+}
+
+.form-editor-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.form-button {
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid #1f6f90;
+  border-radius: 8px;
+  color: #fff;
+  background: #1f6f90;
+  cursor: pointer;
+  font-weight: 650;
+}
+
+.form-button--secondary {
+  color: #1f6f90;
+  background: #fff;
+}
+
+.form-button--danger {
+  border-color: #a04336;
+  color: #a04336;
+  background: #fff;
+}
+
+.form-button:disabled {
+  cursor: default;
+  opacity: .55;
+}
+
+.form-editor-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  width: min(1120px, 100%);
+  margin-inline: auto;
+}
+
+.form-section-index,
+.form-card,
+.form-preview-sheet,
+.form-dialog {
+  border: 1px solid #eaeaea;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.form-section-index {
+  align-self: start;
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+
+.form-section-index ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-section-index li {
+  display: grid;
+  grid-template-columns: 1fr 32px 32px;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.form-section-index li button {
+  min-height: 36px;
+  border: 1px solid #eaeaea;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.form-section-index li button.active {
+  border-color: #1d8dc1;
+  color: #1f6f90;
+  background: #edf7fa;
+}
+
+.form-card {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px;
+}
+
+.form-card input,
+.form-card textarea,
+.form-section-index select,
+.form-question input,
+.form-question select,
+.form-options input,
+.form-scale input,
+.form-preview-sheet textarea {
+  min-height: 42px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dfe7ea;
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #3d4956;
+  background: #fff;
+}
+
+.form-card textarea,
+.form-preview-sheet textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.form-remove,
+.form-text-button,
+.form-question-tools button,
+.form-options button {
+  min-height: 36px;
+  border: 1px solid #dfe7ea;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.form-remove {
+  color: #a04336;
+}
+
+.form-question {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #eaeaea;
+  border-radius: 10px;
+}
+
+.form-question--active {
+  border-color: #1d8dc1;
+}
+
+.form-question-heading {
+  align-items: end;
+}
+
+.form-question-heading select {
+  max-width: 220px;
+}
+
+.form-question-tools {
+  justify-content: flex-start;
+}
+
+.form-question-tools label,
+.form-options div,
+.form-scale,
+.form-image-fields {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-options,
+.form-scale,
+.form-image-fields {
+  display: grid;
+  gap: 8px;
+}
+
+.form-options div {
+  display: grid;
+  grid-template-columns: 24px 1fr 36px 36px 36px;
+}
+
+.form-scale {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.form-scale label {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+}
+
+.form-notice,
+.form-warning {
+  border-left: 4px solid #1d8dc1;
+  padding: 10px 12px;
+  background: #edf7fa;
+}
+
+.form-notice--error,
+.form-editor-error {
+  border-left-color: #a04336;
+  color: #7d3329;
+  background: #fff7f5;
+}
+
+.form-preview-header {
+  width: min(760px, 100%);
+  margin: 0 auto 16px;
+}
+
+.form-preview-sheet {
+  width: min(760px, 100%);
+  box-sizing: border-box;
+  margin-inline: auto;
+  padding: 32px;
+}
+
+.form-preview-sheet h1 {
+  margin-top: 0;
+  color: #3d4956;
+}
+
+.form-preview-description,
+.form-preview-question {
+  color: #636f7c;
+}
+
+.form-preview-image {
+  max-width: 100%;
+  max-height: 360px;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.form-preview-section {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid #eaeaea;
+}
+
+.form-preview-question {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.form-preview-question label,
+.form-preview-scale label {
+  display: flex;
+  gap: 8px;
+}
+
+.form-preview-scale {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  text-align: center;
+}
+
+.form-preview-scale label {
+  display: grid;
+  justify-items: center;
+}
+
+.form-dialog-backdrop {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(61 73 86 / 35%);
+}
+
+.form-dialog {
+  width: min(440px, 100%);
+  padding: 24px;
+  box-shadow: 0 16px 48px rgb(61 73 86 / 22%);
+}
+
+.form-dialog div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.form-editor-state {
+  padding: 24px;
+}
+
+.team-forms-heading {
+  align-items: flex-start;
+}
+
+@media (max-width: 760px) {
+  .form-editor-header {
+    align-items: flex-start;
+  }
+
+  .form-editor-actions {
+    flex-direction: column;
+  }
+
+  .form-editor-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .form-section-index ol {
+    display: none;
+  }
+
+  .form-preview-scale,
+  .form-scale {
+    grid-template-columns: repeat(5, minmax(56px, 1fr));
+    overflow-x: auto;
+  }
+
+  .form-preview-sheet {
+    border-radius: 0;
+  }
+}

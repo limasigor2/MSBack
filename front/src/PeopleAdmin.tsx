@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPerson, PersonError, type PersonRole } from './services/people'
+import TeamDetail from './TeamDetail'
+import type { TeamSummary } from './services/teams'
 import './PeopleAdmin.css'
 
 const roleLabels: Record<PersonRole, string> = {
@@ -19,8 +21,35 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
   const [messageType, setMessageType] = useState<'error' | 'success'>('error')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const request = useRef<AbortController | null>(null)
+  const [section, setSection] = useState<'people' | 'teams'>('people')
+  const [teams, setTeams] = useState<TeamSummary[] | null>(null)
+  const [teamsError, setTeamsError] = useState('')
+  const [selectedTeam, setSelectedTeam] = useState<TeamSummary | null>(null)
 
   useEffect(() => () => request.current?.abort(), [])
+
+  useEffect(() => {
+    if (section !== 'teams') return
+    const controller = new AbortController()
+    setTeamsError('')
+    fetch('/api/admin/teams', {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível carregar as equipes.')
+        setTeams(await response.json() as TeamSummary[])
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          setTeamsError(error instanceof Error ? error.message : 'Não foi possível carregar as equipes.')
+        }
+      })
+    return () => controller.abort()
+  }, [section, accessToken])
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -91,16 +120,61 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
       <div className="admin-layout">
         <aside className="admin-sidebar">
           <p className="admin-nav-label">ADMINISTRAÇÃO</p>
-          <div className="admin-nav-current" aria-current="page">
+          <button type="button" className={section === 'people' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => {
+            setSection('people')
+            setSelectedTeam(null)
+          }}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="9" cy="8" r="3" />
               <path d="M3.5 19v-1.5a5.5 5.5 0 0 1 11 0V19M16 5.5a3 3 0 0 1 0 5.8M17 13a5 5 0 0 1 3.5 4.8V19" />
             </svg>
             Pessoas
-          </div>
+          </button>
+          <button type="button" className={section === 'teams' ? 'admin-nav-current' : 'admin-nav-button'} onClick={() => setSection('teams')}>
+            Times
+          </button>
         </aside>
 
         <main className="admin-main">
+          {section === 'teams' ? (
+            selectedTeam ? (
+              <TeamDetail
+                key={selectedTeam.id}
+                summary={selectedTeam}
+                accessToken={accessToken}
+                onBack={() => setSelectedTeam(null)}
+                onChange={(updated) => setSelectedTeam(updated)}
+                onSessionInvalid={onSessionInvalid}
+              />
+            ) : (
+              <div className="team-content">
+                <div className="admin-heading">
+                  <p className="admin-eyebrow">ADMINISTRAÇÃO / TIMES</p>
+                  <h1>Todos os times</h1>
+                  <p>Selecione uma equipe para acessar seus formulários.</p>
+                </div>
+                <p className="manager-message manager-message--error team-error" role="alert">{teamsError}</p>
+                <section className="manager-card team-section" aria-label="Lista de times">
+                  {!teams ? (
+                    !teamsError && <p className="team-muted">Carregando times...</p>
+                  ) : teams.length === 0 ? (
+                    <p className="team-muted">Não há equipes disponíveis.</p>
+                  ) : (
+                    <ul className="team-list">
+                      {teams.map((team) => (
+                        <li key={team.id}>
+                          <button type="button" onClick={() => setSelectedTeam(team)}>
+                            <span>{team.name}</span>
+                            <small>{team.active ? 'Ver formulários →' : 'Excluído'}</small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </div>
+            )
+          ) : (
           <div className="admin-content">
             <div className="admin-heading">
               <p className="admin-eyebrow">ADMINISTRAÇÃO / PESSOAS</p>
@@ -201,6 +275,7 @@ function PeopleAdmin({ accessToken, onLogout, onAccessDenied, onSessionInvalid }
               </form>
             </section>
           </div>
+          )}
         </main>
       </div>
     </div>

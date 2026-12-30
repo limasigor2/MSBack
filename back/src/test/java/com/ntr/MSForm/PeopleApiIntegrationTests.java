@@ -15,6 +15,8 @@ import com.ntr.MSForm.teams.Team;
 import com.ntr.MSForm.teams.TeamMembership;
 import com.ntr.MSForm.teams.TeamMembershipRepository;
 import com.ntr.MSForm.teams.TeamRepository;
+import com.ntr.MSForm.forms.FormDraftRepository;
+import com.ntr.MSForm.forms.FormRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -48,6 +50,12 @@ class PeopleApiIntegrationTests {
 	private TeamMembershipRepository membershipRepository;
 
 	@Autowired
+	private FormDraftRepository formDraftRepository;
+
+	@Autowired
+	private FormRepository formRepository;
+
+	@Autowired
 	private PasswordEncoder passwordEncoder;
 
 	@Autowired
@@ -64,6 +72,8 @@ class PeopleApiIntegrationTests {
 		restTestClient = RestTestClient.bindToServer()
 				.baseUrl("http://localhost:" + port)
 				.build();
+		formDraftRepository.deleteAll();
+		formRepository.deleteAll();
 		membershipRepository.deleteAll();
 		teamRepository.deleteAll();
 		personRepository.deleteAll();

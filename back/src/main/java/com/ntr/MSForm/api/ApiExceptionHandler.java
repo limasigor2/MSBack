@@ -6,6 +6,11 @@ import com.ntr.MSForm.people.PersonNotFoundException;
 import com.ntr.MSForm.teams.TeamNotFoundException;
 import com.ntr.MSForm.teams.TeamAccessException;
 import com.ntr.MSForm.teams.TeamValidationException;
+import com.ntr.MSForm.forms.FormAccessException;
+import com.ntr.MSForm.forms.FormInactiveException;
+import com.ntr.MSForm.forms.FormPreconditionException;
+import com.ntr.MSForm.forms.FormValidationException;
+import com.ntr.MSForm.forms.FormMissingPreconditionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -44,6 +49,31 @@ public class ApiExceptionHandler {
 	@ExceptionHandler(TeamAccessException.class)
 	public ResponseEntity<ApiError> forbiddenTeam(TeamAccessException exception) {
 		return error(HttpStatus.FORBIDDEN, "forbidden", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormAccessException.class)
+	public ResponseEntity<ApiError> forbiddenForm(FormAccessException exception) {
+		return error(HttpStatus.FORBIDDEN, "forbidden", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormInactiveException.class)
+	public ResponseEntity<ApiError> inactiveFormTeam(FormInactiveException exception) {
+		return error(HttpStatus.FORBIDDEN, "team_inactive", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormPreconditionException.class)
+	public ResponseEntity<ApiError> failedFormPrecondition(FormPreconditionException exception) {
+		return error(HttpStatus.PRECONDITION_FAILED, "precondition_failed", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormMissingPreconditionException.class)
+	public ResponseEntity<ApiError> missingFormPrecondition(FormMissingPreconditionException exception) {
+		return error(HttpStatus.PRECONDITION_REQUIRED, "precondition_required", exception.getMessage());
+	}
+
+	@ExceptionHandler(FormValidationException.class)
+	public ResponseEntity<ApiError> invalidForm(FormValidationException exception) {
+		return error(HttpStatus.BAD_REQUEST, "bad_request", exception.getMessage());
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
