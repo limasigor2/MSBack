@@ -1,0 +1,113 @@
+[[entry]]
+id = 1
+type = "story"
+title = "Construir e pré-visualizar formulários"
+description = "Gerentes e administração criam, editam, salvam e pré-visualizam rascunhos no escopo de equipe autorizado. A primeira entrega permite concluir o cenário de cinco seções e seis tipos de pergunta sem publicar o formulário."
+verify = "No app, um gerente autorizado e uma pessoa administradora criam e pré-visualizam um formulário com cinco seções e todos os tipos; outro gerente não acessa a equipe."
+okrs = ["OKR-1"]
+covers = ["E01-REQ-01", "E01-REQ-02", "E01-REQ-03", "E01-REQ-04", "E01-REQ-05", "E01-REQ-06", "E01-REQ-07", "E01-REQ-08", "E01-REQ-09", "E01-REQ-10", "E01-REQ-11", "E01-REQ-12", "E01-REQ-13", "E01-REQ-14", "E01-REQ-15", "E01-REQ-16", "E01-REQ-17", "E01-REQ-18", "E01-REQ-19", "E01-REQ-28", "E01-REQ-36", "E01-REQ-37", "E01-REQ-38", "E01-REQ-39", "E01-REQ-40", "E01-REQ-41", "E01-REQ-46", "E01-REQ-47", "E01-REQ-48", "E01-REQ-50", "E01-REQ-51", "E01-REQ-52", "E01-REQ-53", "E01-REQ-54", "E01-REQ-55", "E01-REQ-56", "E01-REQ-57", "E01-REQ-61", "E01-REQ-62", "E01-REQ-63", "E01-REQ-64"]
+invariants = ["INV-1", "INV-3", "INV-8"]
+context = [
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+after = []
+hitl = false
+risk = "high"
+refine = true
+references = [
+  "epic — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md, Requirements",
+  "architecture — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md (AD-1, AD-2)",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#key-flows",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#accessibility-floor",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+notes = ["Risk is high because unauthorized form access or a lost draft would expose team data or lose user work. Additional check: verify access revocation and draft recovery using two accounts and a persisted form."]
+
+[[entry]]
+id = 2
+type = "story"
+title = "Recuperar alterações concorrentes"
+description = "Quando outra sessão salva o mesmo rascunho, a sessão desatualizada recupera a versão atual sem perder seu trabalho local. A pessoa compara a referência e reaplica manualmente as alterações desejadas."
+verify = "Abra o mesmo rascunho em duas sessões, salve em uma e tente salvar a outra; confirme conflito sem sobrescrita, reaplicação manual e repetição segura após novo conflito."
+covers = ["E01-REQ-20", "E01-REQ-21", "E01-REQ-22", "E01-REQ-23", "E01-REQ-24", "E01-REQ-25", "E01-REQ-26", "E01-REQ-27", "E01-REQ-42", "E01-REQ-44", "E01-REQ-45", "E01-REQ-49", "E01-REQ-59", "E01-REQ-60"]
+invariants = ["INV-1", "INV-3"]
+context = [
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+references = [
+  "epic — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md, Requirements",
+  "architecture — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md (AD-2, AD-3)",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#state-patterns",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#key-flows",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+notes = ["Risk is high because a stale save can silently destroy an editor's work. Additional check: force repeated conflicts and a failed reload, then verify both local snapshots remain available."]
+
+[[entry]]
+id = 3
+type = "story"
+title = "Publicar e revisar formulários"
+description = "Uma pessoa autorizada publica formulários que atendem às regras e mantém a versão publicada disponível enquanto prepara uma revisão em rascunho."
+verify = "Publique um formulário válido, rejeite um formulário sem seção/pergunta e outro com alternativa insuficiente; editar o publicado mantém a versão anterior disponível."
+covers = ["E01-REQ-29", "E01-REQ-30", "E01-REQ-31", "E01-REQ-32", "E01-REQ-33", "E01-REQ-43"]
+invariants = ["INV-1", "INV-3", "INV-8", "INV-10", "INV-11", "INV-12"]
+context = [
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+after = [2]
+hitl = false
+risk = "high"
+refine = true
+unknown = "Definir regras adicionais e a UX de publicação/revisão da entrega posterior antes de refinar esta história."
+notes = ["Risk is high because publishing an invalid form or replacing a published version can affect technicians' offline work. Additional check: confirm the prior published version stays available while a revision is a draft."]
+references = [
+  "epic — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md, Requirements",
+  "architecture — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md (AD-4)",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#requirement-coverage-and-deferrals"
+]
+
+[[entry]]
+id = 4
+type = "story"
+title = "Copiar formulário entre equipes"
+description = "Uma pessoa autorizada cria uma cópia em outra equipe sem mover o formulário original nem misturar os históricos de respostas."
+verify = "Copie um formulário entre duas equipes; confirme que a equipe de origem mantém o formulário e histórico, e que o destino usa identidade e histórico separados."
+covers = ["E01-REQ-34", "E01-REQ-35", "E01-REQ-58"]
+invariants = ["INV-1", "INV-3", "INV-14"]
+context = [
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/DESIGN.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md",
+  "_bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/wireframes/form-editor-wireframe.html"
+]
+after = [1]
+hitl = false
+risk = "high"
+refine = true
+unknown = "Definir regras de seleção da origem/autorização no destino e a UX da cópia antes de refinar esta história."
+notes = ["Risk is high because a copy can expose a form to the wrong team or mix response histories. Additional check: verify original and copied history isolation with managers from both teams."]
+references = [
+  "epic — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/epic-cadastro-formularios.md, Requirements",
+  "architecture — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/arch-epic-cadastro-formularios/arch-epic-cadastro-formularios.md (AD-5)",
+  "design — _bmad-output/initiative-formularios-por-equipe/tickets/epic-cadastro-formularios/ux-epic-construcao-e-previa/EXPERIENCE.md#requirement-coverage-and-deferrals"
+]
